@@ -17,6 +17,7 @@ import {
   Filter,
   CalendarDays,
   Hash,
+  Check,
 } from "lucide-react";
 import type { EntryLogRow, Project } from "@/lib/types";
 import { exportToExcel } from "@/lib/export-excel";
@@ -33,6 +34,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -217,19 +231,26 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
   // Build unique values per column: merge known options with any extra
   // values found in existing entries so the dropdowns always show a full
   // set of choices even when the table is empty.
+  // For columns with KNOWN_OPTIONS, preserve the known order (don't re-sort).
   const uniqueValues = useMemo(() => {
     const map: Record<string, string[]> = {};
     for (const col of FILTERABLE_COLUMNS) {
-      const set = new Set<string>();
-      // 1. Seed with known options
-      for (const v of KNOWN_OPTIONS[col] || []) set.add(v);
-      // 2. Add any values from existing entries (covers Created Date,
-      //    Action Date, Issues Raised, and any dynamically-added data)
+      const known = KNOWN_OPTIONS[col] || [];
+      const set = new Set<string>(known);
+      // Add any values from existing entries (covers Created Date,
+      // Action Date, Issues Raised, and any dynamically-added data)
       for (const e of allEntries) {
         const v = e[col];
         if (v && v.trim() !== "") set.add(v);
       }
-      map[col] = Array.from(set).sort();
+      if (known.length > 0) {
+        // Preserve known order, then append any extra entry-only values sorted
+        const extras = Array.from(set).filter((v) => !known.includes(v)).sort();
+        map[col] = [...known, ...extras];
+      } else {
+        // No known list — sort alphabetically (dates, issues raised, etc.)
+        map[col] = Array.from(set).sort();
+      }
     }
     return map;
   }, [allEntries, KNOWN_OPTIONS]);
@@ -637,28 +658,48 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
           {/* Body — stacked filter fields */}
           <div className="flex-1 overflow-y-auto px-4 py-4">
             <div className="flex flex-col gap-3">
-              {FILTERABLE_COLUMNS.map((col) => (
-                <label key={col} className="flex flex-col gap-1">
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    {FILTER_LABELS[col] || col}
-                  </span>
-                  <div className="relative">
-                    <select
-                      value={pendingFilters[col] || "all"}
-                      onChange={(e) => setPendingFilter(col, e.target.value)}
-                      className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 px-3 pr-8 text-sm font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
-                    >
-                      <option value="all">All</option>
-                      {(uniqueValues[col] || []).map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt.length > 40 ? opt.slice(0, 40) + "…" : opt}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              {FILTERABLE_COLUMNS.map((col) => {
+                const isDateColumn =
+                  col === "Created Date" || col === "Action Date";
+                return (
+                  <div key={col} className="flex flex-col gap-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      {FILTER_LABELS[col] || col}
+                    </span>
+                    {isDateColumn ? (
+                      /* Date calendar picker for Created Date & Action Date */
+                      <div className="relative">
+                        <CalendarDays className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B1E3F]" />
+                        <input
+                          type="date"
+                          value={pendingFilters[col] || ""}
+                          onChange={(e) =>
+                            setPendingFilter(col, e.target.value)
+                          }
+                          className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-sm font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10 [color-scheme:light]"
+                        />
+                        {pendingFilters[col] && (
+                          <button
+                            type="button"
+                            onClick={() => setPendingFilter(col, "")}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500"
+                            aria-label="Clear date"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      /* Searchable combobox for all other columns */
+                      <SearchableFilterSelect
+                        value={pendingFilters[col] || "all"}
+                        onChange={(v) => setPendingFilter(col, v)}
+                        options={uniqueValues[col] || []}
+                      />
+                    )}
                   </div>
-                </label>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -709,6 +750,125 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/* ---------------- Searchable Filter Select (Popover + Command) ---------------- */
+
+function SearchableFilterSelect({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const displayValue = value === "all" || !value ? "All" : value;
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    if (!q) return options;
+    return options.filter((opt) => opt.toLowerCase().includes(q));
+  }, [options, search]);
+
+  function handleSelect(val: string) {
+    onChange(val);
+    setOpen(false);
+    setSearch("");
+  }
+
+  return (
+    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setSearch(""); }}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="filter-listbox"
+          className={cn(
+            "flex h-9 w-full items-center justify-between gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10",
+            open && "border-[#8B1E3F] bg-white ring-2 ring-[#8B1E3F]/10"
+          )}
+        >
+          <span
+            className={cn(
+              "truncate text-left",
+              value === "all" || !value ? "text-slate-400" : "text-slate-700"
+            )}
+          >
+            {displayValue.length > 38
+              ? displayValue.slice(0, 38) + "…"
+              : displayValue}
+          </span>
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 shrink-0 text-slate-400 transition",
+              open && "rotate-180"
+            )}
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[320px] p-0"
+        side="bottom"
+        align="start"
+        sideOffset={4}
+      >
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder="Search..."
+            value={search}
+            onValueChange={setSearch}
+            className="h-9"
+          />
+          <CommandList className="max-h-[200px]">
+            <CommandEmpty>No results found.</CommandEmpty>
+            <CommandGroup>
+              <CommandItem
+                value="all"
+                onSelect={() => handleSelect("all")}
+                className={cn(
+                  "gap-2",
+                  (value === "all" || !value) && "bg-[#8B1E3F]/8"
+                )}
+              >
+                <Check
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    value === "all" || !value ? "opacity-100" : "opacity-0"
+                  )}
+                />
+                <span className="font-medium text-slate-600">All</span>
+              </CommandItem>
+              {filtered.map((opt) => (
+                <CommandItem
+                  key={opt}
+                  value={opt}
+                  onSelect={() => handleSelect(opt)}
+                  className={cn(
+                    "gap-2",
+                    value === opt && "bg-[#8B1E3F]/8"
+                  )}
+                >
+                  <Check
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      value === opt ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  <span className="truncate text-slate-700">
+                    {opt.length > 50 ? opt.slice(0, 50) + "…" : opt}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
 
