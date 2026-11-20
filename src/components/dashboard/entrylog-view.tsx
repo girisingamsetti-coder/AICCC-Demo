@@ -1267,11 +1267,6 @@ function AddNewEntryForm({
               placeholder="Enter 1–100"
               className="w-full bg-transparent px-3 text-sm font-semibold text-slate-700 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
-            {formIdNum && (
-              <span className="flex items-center px-2.5 text-xs font-bold text-[#8B1E3F]">
-                → ID-{formIdNum}
-              </span>
-            )}
           </div>
         </label>
 
