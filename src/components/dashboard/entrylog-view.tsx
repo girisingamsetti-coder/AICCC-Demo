@@ -34,19 +34,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -85,6 +72,22 @@ const FILTER_LABELS: Record<string, string> = {
   "Current Level Status": "Current Level Status",
   "Issues Raised": "Issues Raised",
 };
+
+// "All" option text per column — more descriptive than just "All"
+const ALL_LABELS: Record<string, string> = {
+  "Project Name": "All Projects",
+  Category: "All Categories",
+  "Sub-Category / Form Title": "All Forms",
+  "Form ID": "All Form IDs",
+  "Reporting Month": "All Months",
+  "Action Level": "All Levels",
+  "Action (Approved / Rejected)": "All Actions",
+  "Current Level Status": "All Statuses",
+  "Issues Raised": "All Issues",
+};
+
+// Columns that use a number input instead of a searchable list
+const NUMBER_COLUMNS = ["Issues Raised"];
 
 /**
  * Compute "Current Level Status" from Action Level + Action.
@@ -313,8 +316,17 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
   }
 
   function clearAllFilters() {
-    setPendingFilters({});
-    setColumnFilters({});
+    // Reset to defaults: number columns default to "0", others to "all"
+    const reset: Record<string, string> = {};
+    for (const col of FILTERABLE_COLUMNS) {
+      if (NUMBER_COLUMNS.includes(col)) {
+        reset[col] = "0";
+      } else {
+        reset[col] = "all";
+      }
+    }
+    setPendingFilters(reset);
+    setColumnFilters(reset);
     setFiltersOpen(false);
     setCurrentPage(1);
   }
@@ -661,6 +673,8 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
               {FILTERABLE_COLUMNS.map((col) => {
                 const isDateColumn =
                   col === "Created Date" || col === "Action Date";
+                const isNumberColumn = NUMBER_COLUMNS.includes(col);
+                const allLabel = ALL_LABELS[col] || "All";
                 return (
                   <div key={col} className="flex flex-col gap-1">
                     <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -689,12 +703,20 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
                           </button>
                         )}
                       </div>
+                    ) : isNumberColumn ? (
+                      /* Number dropdown for Issues Raised (0, 1, 2, ...) */
+                      <NumberFilterSelect
+                        value={pendingFilters[col] || "0"}
+                        onChange={(v) => setPendingFilter(col, v)}
+                        allLabel={allLabel}
+                      />
                     ) : (
-                      /* Searchable combobox for all other columns */
+                      /* Inline searchable combobox for all other columns */
                       <SearchableFilterSelect
                         value={pendingFilters[col] || "all"}
                         onChange={(v) => setPendingFilter(col, v)}
                         options={uniqueValues[col] || []}
+                        allLabel={allLabel}
                       />
                     )}
                   </div>
@@ -753,21 +775,27 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
   );
 }
 
-/* ---------------- Searchable Filter Select (Popover + Command) ---------------- */
+/* ---------------- Inline Searchable Filter Select ---------------- */
+/* Renders as an inline expanding panel inside the drawer (no Popover)       */
+/* so scrolling works reliably within the Sheet.                            */
 
 function SearchableFilterSelect({
   value,
   onChange,
   options,
+  allLabel = "All",
 }: {
   value: string;
   onChange: (v: string) => void;
   options: string[];
+  allLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
-  const displayValue = value === "all" || !value ? "All" : value;
+  const isAll = value === "all" || !value;
+  const displayValue = isAll ? allLabel : value;
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     if (!q) return options;
@@ -781,94 +809,142 @@ function SearchableFilterSelect({
   }
 
   return (
-    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setSearch(""); }}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls="filter-listbox"
+    <div className="flex flex-col">
+      {/* Trigger button */}
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={cn(
+          "flex h-9 w-full items-center justify-between gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10",
+          open && "border-[#8B1E3F] bg-white ring-2 ring-[#8B1E3F]/10"
+        )}
+      >
+        <span
           className={cn(
-            "flex h-9 w-full items-center justify-between gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10",
-            open && "border-[#8B1E3F] bg-white ring-2 ring-[#8B1E3F]/10"
+            "truncate text-left",
+            isAll ? "text-slate-400" : "text-slate-700"
           )}
         >
-          <span
-            className={cn(
-              "truncate text-left",
-              value === "all" || !value ? "text-slate-400" : "text-slate-700"
-            )}
-          >
-            {displayValue.length > 38
-              ? displayValue.slice(0, 38) + "…"
-              : displayValue}
-          </span>
-          <ChevronDown
-            className={cn(
-              "h-4 w-4 shrink-0 text-slate-400 transition",
-              open && "rotate-180"
-            )}
-          />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-[320px] p-0"
-        side="bottom"
-        align="start"
-        sideOffset={4}
-      >
-        <Command shouldFilter={false}>
-          <CommandInput
-            placeholder="Search..."
-            value={search}
-            onValueChange={setSearch}
-            className="h-9"
-          />
-          <CommandList className="max-h-[200px]">
-            <CommandEmpty>No results found.</CommandEmpty>
-            <CommandGroup>
-              <CommandItem
-                value="all"
-                onSelect={() => handleSelect("all")}
+          {displayValue.length > 40
+            ? displayValue.slice(0, 40) + "…"
+            : displayValue}
+        </span>
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 shrink-0 text-slate-400 transition",
+            open && "rotate-180"
+          )}
+        />
+      </button>
+
+      {/* Inline expanding panel */}
+      {open && (
+        <div className="mt-1 flex flex-col rounded-lg border border-slate-200 bg-white shadow-sm">
+          {/* Search input */}
+          <div className="relative border-b border-slate-100">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search..."
+              autoFocus
+              className="h-8 w-full bg-transparent pl-8 pr-3 text-xs outline-none placeholder:text-slate-400"
+            />
+          </div>
+
+          {/* Scrollable options list */}
+          <div className="max-h-[200px] overflow-y-auto py-1">
+            {/* "All" option */}
+            <button
+              type="button"
+              onClick={() => handleSelect("all")}
+              className={cn(
+                "flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-medium transition hover:bg-[#FDF6EE]/60",
+                isAll && "bg-[#8B1E3F]/8 text-[#8B1E3F]"
+              )}
+            >
+              <Check
                 className={cn(
-                  "gap-2",
-                  (value === "all" || !value) && "bg-[#8B1E3F]/8"
+                  "h-3.5 w-3.5 shrink-0",
+                  isAll ? "opacity-100" : "opacity-0"
                 )}
-              >
-                <Check
-                  className={cn(
-                    "h-3.5 w-3.5",
-                    value === "all" || !value ? "opacity-100" : "opacity-0"
-                  )}
-                />
-                <span className="font-medium text-slate-600">All</span>
-              </CommandItem>
-              {filtered.map((opt) => (
-                <CommandItem
-                  key={opt}
-                  value={opt}
-                  onSelect={() => handleSelect(opt)}
-                  className={cn(
-                    "gap-2",
-                    value === opt && "bg-[#8B1E3F]/8"
-                  )}
-                >
-                  <Check
+              />
+              <span>{allLabel}</span>
+            </button>
+
+            {/* Filtered options */}
+            {filtered.length === 0 ? (
+              <div className="px-3 py-3 text-center text-xs text-slate-400">
+                No results found.
+              </div>
+            ) : (
+              filtered.map((opt) => {
+                const selected = value === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => handleSelect(opt)}
                     className={cn(
-                      "h-3.5 w-3.5",
-                      value === opt ? "opacity-100" : "opacity-0"
+                      "flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition hover:bg-[#FDF6EE]/60",
+                      selected && "bg-[#8B1E3F]/8 text-[#8B1E3F]"
                     )}
-                  />
-                  <span className="truncate text-slate-700">
-                    {opt.length > 50 ? opt.slice(0, 50) + "…" : opt}
-                  </span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                  >
+                    <Check
+                      className={cn(
+                        "h-3.5 w-3.5 shrink-0",
+                        selected ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    <span className="truncate text-slate-700">
+                      {opt.length > 50 ? opt.slice(0, 50) + "…" : opt}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Number Filter Select (for Issues Raised) ---------------- */
+
+function NumberFilterSelect({
+  value,
+  onChange,
+  allLabel = "All Issues",
+  max = 20,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  allLabel?: string;
+  max?: number;
+}) {
+  const numbers = useMemo(
+    () => Array.from({ length: max + 1 }, (_, i) => String(i)),
+    [max]
+  );
+
+  return (
+    <div className="flex h-9 w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 transition focus-within:border-[#8B1E3F] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#8B1E3F]/10">
+      <Hash className="h-3.5 w-3.5 shrink-0 text-[#8B1E3F]" />
+      <select
+        value={value || "0"}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-full w-full bg-transparent text-sm font-medium text-slate-700 outline-none"
+      >
+        <option value="all">{allLabel}</option>
+        {numbers.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
