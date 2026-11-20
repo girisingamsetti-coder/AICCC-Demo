@@ -145,6 +145,7 @@ export function SummaryView({
               value={projectFilter}
               onChange={setProjectFilter}
               options={projectOptions}
+              allLabel="All Projects"
             />
             {/* HOD filter */}
             <FilterSelect
@@ -152,6 +153,7 @@ export function SummaryView({
               value={hodFilter}
               onChange={setHodFilter}
               options={hodOptions}
+              allLabel="All HODs"
             />
             {/* Contractor filter */}
             <FilterSelect
@@ -159,6 +161,7 @@ export function SummaryView({
               value={contractorFilter}
               onChange={setContractorFilter}
               options={contractorOptions}
+              allLabel="All Contractors"
             />
             {/* PMC filter */}
             <FilterSelect
@@ -166,6 +169,7 @@ export function SummaryView({
               value={pmcFilter}
               onChange={setPmcFilter}
               options={pmcOptions}
+              allLabel="All PMCs"
             />
           </div>
           {/* Date filter - popover style with presets + calendar */}
@@ -517,11 +521,13 @@ function FilterSelect({
   value,
   onChange,
   options,
+  allLabel = "All",
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   options: string[];
+  allLabel?: string;
 }) {
   return (
     <label className="flex w-full flex-col gap-0.5">
@@ -534,7 +540,7 @@ function FilterSelect({
           onChange={(e) => onChange(e.target.value)}
           className="h-8 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 pl-2 pr-7 text-xs font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
         >
-          <option value="all">All</option>
+          <option value="all">{allLabel}</option>
           {options.map((opt) => (
             <option key={opt} value={opt}>
               {opt.length > 30 ? opt.slice(0, 30) + "…" : opt}
