@@ -6,13 +6,19 @@ import { ModuleTabs, type MenuKey } from "@/components/dashboard/module-tabs";
 import { EmptyView } from "@/components/dashboard/empty-view";
 import { SummaryView } from "@/components/dashboard/summary-view";
 import { EntryLogView } from "@/components/dashboard/entrylog-view";
-import type { ExcelData } from "@/lib/types";
+import type { ExcelData, EntryLogRow } from "@/lib/types";
 
 export default function Home() {
   const [active, setActive] = useState<MenuKey>("dashboard");
   const [data, setData] = useState<ExcelData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Lifted state — persists across tab switches so locally-added entries
+  // and deletions are not lost when the user navigates to Summary and back.
+  const [localEntries, setLocalEntries] = useState<EntryLogRow[]>([]);
+  const [deletedServerIdx, setDeletedServerIdx] = useState<Set<number>>(
+    new Set()
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -99,6 +105,10 @@ export default function Home() {
               entries={data.entries}
               projects={data.projects}
               loading={loading}
+              localEntries={localEntries}
+              setLocalEntries={setLocalEntries}
+              deletedServerIdx={deletedServerIdx}
+              setDeletedServerIdx={setDeletedServerIdx}
             />
           ) : (
             <EntryLogView
@@ -106,6 +116,10 @@ export default function Home() {
               entries={[]}
               projects={[]}
               loading={loading}
+              localEntries={localEntries}
+              setLocalEntries={setLocalEntries}
+              deletedServerIdx={deletedServerIdx}
+              setDeletedServerIdx={setDeletedServerIdx}
             />
           )}
         </div>

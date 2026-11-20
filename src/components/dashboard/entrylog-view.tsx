@@ -42,6 +42,11 @@ interface Props {
   entries: EntryLogRow[];
   projects?: Project[];
   loading: boolean;
+  // Lifted state (persisted across tab switches)
+  localEntries: EntryLogRow[];
+  setLocalEntries: React.Dispatch<React.SetStateAction<EntryLogRow[]>>;
+  deletedServerIdx: Set<number>;
+  setDeletedServerIdx: React.Dispatch<React.SetStateAction<Set<number>>>;
 }
 
 // Columns that should have filter dropdowns (all except Remarks)
@@ -139,7 +144,16 @@ const DISPLAY_COLUMNS = [
   "Delete",
 ];
 
-export function EntryLogView({ headers, entries, projects = [], loading }: Props) {
+export function EntryLogView({
+  headers,
+  entries,
+  projects = [],
+  loading,
+  localEntries,
+  setLocalEntries,
+  deletedServerIdx,
+  setDeletedServerIdx,
+}: Props) {
   const [query, setQuery] = useState("");
   const [columnFilters, setColumnFilters] = useState<Record<string, string>>(
     {}
@@ -150,10 +164,6 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [localEntries, setLocalEntries] = useState<EntryLogRow[]>([]);
-  const [deletedServerIdx, setDeletedServerIdx] = useState<Set<number>>(
-    new Set()
-  );
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
