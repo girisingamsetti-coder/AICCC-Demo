@@ -197,7 +197,7 @@ export function SummaryView({
                 "APCRDA Appr",
                 "APCRDA Rej",
                 "APCRDA In Prog",
-                "Cumulative Created",
+                "Cumulative Rejected",
                 "Cumulative Approved",
                 "Cumulative Pending",
                 "Last Activity Date",
@@ -217,7 +217,7 @@ export function SummaryView({
                 "APCRDA Appr": r.lvl3ApprOnDate,
                 "APCRDA Rej": r.lvl3RejOnDate,
                 "APCRDA In Prog": r.lvl3ProgressOnDate,
-                "Cumulative Created": r.cumCreated,
+                "Cumulative Rejected": r.cumRejected,
                 "Cumulative Approved": r.cumLvl3Appr,
                 "Cumulative Pending": r.cumPending,
                 "Last Activity Date": r.lastActivityDate,
@@ -292,7 +292,7 @@ export function SummaryView({
                   colSpan={3}
                   className="border-l border-r border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold"
                 >
-                  Cumulative Status (Till Date)
+                  Cumulative Status
                 </th>
                 <th
                   rowSpan={2}
@@ -337,7 +337,7 @@ export function SummaryView({
                   In Prog
                 </th>
                 <th className="border-l border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Created
+                  Rej
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
                   Appr
@@ -397,7 +397,7 @@ export function SummaryView({
                     <NumCell value={row.lvl3ApprOnDate} tone="green" />
                     <NumCell value={row.lvl3RejOnDate} tone="red" />
                     <NumCell value={row.lvl3ProgressOnDate} tone="blue" />
-                    <NumCell value={row.cumCreated} tone="maroon" />
+                    <NumCell value={row.cumRejected} tone="red" />
                     <NumCell value={row.cumLvl3Appr} tone="green" />
                     <NumCell value={row.cumPending} tone="amber" />
                     <td className="border-l border-slate-100 px-2 py-2 text-center text-slate-500">
@@ -454,7 +454,7 @@ export function SummaryView({
                     {total?.l3p ?? 0}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
-                    {total?.cum_created ?? 0}
+                    {total?.cum_all_rej ?? 0}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
                     {total?.cum_all_appr ?? 0}

@@ -47,6 +47,7 @@ export function computeSummary(
     cum_created: 0,
     cum_l3a: 0,
     cum_all_appr: 0,
+    cum_all_rej: 0,
     cum_pending: 0,
   };
 
@@ -63,6 +64,7 @@ export function computeSummary(
       l3p = 0;
     let cumCreated = 0;
     let cumAllAppr = 0; // ALL approvals (PMC + PGMC + APCRDA)
+    let cumAllRej = 0;  // ALL rejections (PMC + PGMC + APCRDA)
     let cumL3Only = 0;  // Level 3 (APCRDA) approved only
     let lastActivityDate: Date | null = null;
 
@@ -126,6 +128,16 @@ export function computeSummary(
           cumL3Only += 1;
         }
       }
+      // Cumulative rejected at ANY level (PMC, PGMC, or APCRDA) —
+      // for the "Rejected" column in the Cumulative Status table.
+      if (
+        actionD &&
+        selectedDate &&
+        actionD.getTime() <= selectedDate.getTime() &&
+        action === "Rejected"
+      ) {
+        cumAllRej += 1;
+      }
       // Last activity date
       if (actionD) {
         if (!lastActivityDate || actionD.getTime() > lastActivityDate.getTime()) {
@@ -160,6 +172,7 @@ export function computeSummary(
     totals.cum_created += cumCreated;
     totals.cum_l3a += cumL3Only;
     totals.cum_all_appr += cumAllAppr;
+    totals.cum_all_rej += cumAllRej;
     totals.cum_pending += cumPending;
 
     return {
@@ -179,6 +192,7 @@ export function computeSummary(
       lvl3ProgressOnDate: l3p,
       cumCreated,
       cumLvl3Appr: cumAllAppr,
+      cumRejected: cumAllRej,
       cumPending,
       lastActivityDate: lastActivityDate
         ? lastActivityDate.toISOString().slice(0, 10)

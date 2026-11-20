@@ -39,7 +39,8 @@ export interface SummaryRow {
   lvl3RejOnDate: number;
   lvl3ProgressOnDate: number;
   cumCreated: number;
-  cumLvl3Appr: number;
+  cumLvl3Appr: number;    // all approvals (PMC + PGMC + APCRDA)
+  cumRejected: number;    // all rejections (PMC + PGMC + APCRDA)
   cumPending: number;
   lastActivityDate: string;
   todayActivityStatus: string;
@@ -59,6 +60,7 @@ export interface SummaryTotal {
   cum_created: number;
   cum_l3a: number;       // Level 3 (APCRDA) approved only — for KPI card
   cum_all_appr: number;  // All approvals (PMC + PGMC + APCRDA) — for table footer
+  cum_all_rej: number;   // All rejections (PMC + PGMC + APCRDA) — for table footer
   cum_pending: number;
 }
 
