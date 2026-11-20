@@ -1144,8 +1144,8 @@ function AddNewEntryForm({
     "Reporting Month": defaultReportingMonth,
     "Created Date": today,
     "Action Date": today,
-    "Action Level": "Level 1",
-    "Action (Approved / Rejected)": "Submitted for approval",
+    "Action Level": "",
+    "Action (Approved / Rejected)": "",
     "Approval Work Flow": "0/3",
     "Issues Raised": "0",
     Remarks: "",
@@ -1331,6 +1331,7 @@ function AddNewEntryForm({
             onChange={(e) => update("Action Level", e.target.value)}
             className={inputCls}
           >
+            <option value="">Select Level</option>
             <option value="Level 1">PMC</option>
             <option value="Level 2">PGMC</option>
             <option value="Level 3">APCRDA</option>
@@ -1347,6 +1348,7 @@ function AddNewEntryForm({
             }
             className={inputCls}
           >
+            <option value="">Select Option</option>
             <option>Submitted for approval</option>
             <option>Approved</option>
             <option>Rejected</option>
