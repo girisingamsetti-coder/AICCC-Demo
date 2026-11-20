@@ -35,7 +35,6 @@ export function SummaryView({
 }: Props) {
   const [selectedDate, setSelectedDate] = useState(defaultDate);
   const [projectFilter, setProjectFilter] = useState("all");
-  const [hodFilter, setHodFilter] = useState("all");
   const [contractorFilter, setContractorFilter] = useState("all");
   const [pmcFilter, setPmcFilter] = useState("all");
   const [query, setQuery] = useState("");
@@ -50,10 +49,6 @@ export function SummaryView({
   // Build unique filter option lists
   const projectOptions = useMemo(
     () => Array.from(new Set(projects.map((r) => r.projectName))).filter(Boolean),
-    [projects]
-  );
-  const hodOptions = useMemo(
-    () => Array.from(new Set(projects.map((r) => r.hod))).filter(Boolean),
     [projects]
   );
   const contractorOptions = useMemo(
@@ -71,19 +66,17 @@ export function SummaryView({
     return computed.rows.filter((r) => {
       const okProject =
         projectFilter === "all" || r.projectName === projectFilter;
-      const okHod = hodFilter === "all" || r.hod === hodFilter;
       const okContractor =
         contractorFilter === "all" || r.contractor === contractorFilter;
       const okPmc = pmcFilter === "all" || r.pmc === pmcFilter;
       const okQuery =
         !q ||
         r.projectName.toLowerCase().includes(q) ||
-        r.hod.toLowerCase().includes(q) ||
         r.contractor.toLowerCase().includes(q) ||
         r.pmc.toLowerCase().includes(q);
-      return okProject && okHod && okContractor && okPmc && okQuery;
+      return okProject && okContractor && okPmc && okQuery;
     });
-  }, [computed, projectFilter, hodFilter, contractorFilter, pmcFilter, query]);
+  }, [computed, projectFilter, contractorFilter, pmcFilter, query]);
 
   const total = computed?.total;
 
@@ -122,8 +115,8 @@ export function SummaryView({
       {/* Row 2: search + column filters (equal width) + date filter + export */}
       <div className="shrink-0 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
         <div className="flex flex-wrap items-end gap-2">
-          {/* 5 equal-width items: Search + Project Name + HOD + Contractor + PMC */}
-          <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {/* 4 equal-width items: Search + Project Name + Contractor + PMC */}
+          <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {/* Search */}
             <div className="flex flex-col gap-0.5">
               <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
@@ -146,14 +139,6 @@ export function SummaryView({
               onChange={setProjectFilter}
               options={projectOptions}
               allLabel="All Projects"
-            />
-            {/* HOD filter */}
-            <FilterSelect
-              label="HOD"
-              value={hodFilter}
-              onChange={setHodFilter}
-              options={hodOptions}
-              allLabel="All HODs"
             />
             {/* Contractor filter */}
             <FilterSelect
@@ -185,7 +170,6 @@ export function SummaryView({
             onClick={() => {
               const exportHeaders = [
                 "Project Name",
-                "HOD",
                 "Contractor",
                 "PMC",
                 "PMC Appr",
@@ -197,15 +181,14 @@ export function SummaryView({
                 "APCRDA Appr",
                 "APCRDA Rej",
                 "APCRDA In Prog",
-                "Cumulative Rejected",
                 "Cumulative Approved",
+                "Cumulative Rejected",
                 "Cumulative Pending",
                 "Last Activity Date",
                 "Today's Status",
               ];
               const excelRows = filtered.map((r) => ({
                 "Project Name": r.projectName,
-                HOD: r.hod,
                 Contractor: r.contractor,
                 PMC: r.pmc,
                 "PMC Appr": r.lvl1ApprOnDate,
@@ -217,8 +200,8 @@ export function SummaryView({
                 "APCRDA Appr": r.lvl3ApprOnDate,
                 "APCRDA Rej": r.lvl3RejOnDate,
                 "APCRDA In Prog": r.lvl3ProgressOnDate,
-                "Cumulative Rejected": r.cumRejected,
                 "Cumulative Approved": r.cumLvl3Appr,
+                "Cumulative Rejected": r.cumRejected,
                 "Cumulative Pending": r.cumPending,
                 "Last Activity Date": r.lastActivityDate,
                 "Today's Status": r.todayActivityStatus,
@@ -251,12 +234,6 @@ export function SummaryView({
                   style={{ backgroundColor: '#8B1E3F' }}
                 >
                   Project Name
-                </th>
-                <th
-                  rowSpan={2}
-                  className="border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
-                >
-                  HOD
                 </th>
                 <th
                   rowSpan={2}
@@ -310,37 +287,38 @@ export function SummaryView({
               {/* Sub header row */}
               <tr className="bg-[#7A1A37] text-white">
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Appr
+                  Approved
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Rej
+                  Rejected
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  In Prog
+                  In Progress
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Appr
+                  Approved
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Rej
+                  Rejected
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  In Prog
+                  In Progress
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Appr
+                  Approved
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Rej
+                  Rejected
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  In Prog
+                  In Progress
                 </th>
+                {/* Cumulative Status: Approved, Rejected, Pending */}
                 <th className="border-l border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Rej
+                  Approved
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Appr
+                  Rejected
                 </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
                   Pending
@@ -380,9 +358,6 @@ export function SummaryView({
                       {row.projectName}
                     </td>
                     <td className="border-r border-slate-100 px-2 py-2 text-center text-slate-600">
-                      {row.hod || "-"}
-                    </td>
-                    <td className="border-r border-slate-100 px-2 py-2 text-center text-slate-600">
                       {row.contractor || "-"}
                     </td>
                     <td className="border-r border-slate-100 px-2 py-2 text-center text-slate-600">
@@ -397,8 +372,8 @@ export function SummaryView({
                     <NumCell value={row.lvl3ApprOnDate} tone="green" />
                     <NumCell value={row.lvl3RejOnDate} tone="red" />
                     <NumCell value={row.lvl3ProgressOnDate} tone="blue" />
-                    <NumCell value={row.cumRejected} tone="red" />
                     <NumCell value={row.cumLvl3Appr} tone="green" />
+                    <NumCell value={row.cumRejected} tone="red" />
                     <NumCell value={row.cumPending} tone="amber" />
                     <td className="border-l border-slate-100 px-2 py-2 text-center text-slate-500">
                       {row.lastActivityDate}
@@ -420,7 +395,7 @@ export function SummaryView({
                     TOTAL
                   </td>
                   <td
-                    colSpan={3}
+                    colSpan={2}
                     className="border-r border-amber-200 px-2 py-2.5 text-center"
                     style={{ backgroundColor: '#FDF0DC' }}
                   >
@@ -454,10 +429,10 @@ export function SummaryView({
                     {total?.l3p ?? 0}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
-                    {total?.cum_all_rej ?? 0}
+                    {total?.cum_all_appr ?? 0}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
-                    {total?.cum_all_appr ?? 0}
+                    {total?.cum_all_rej ?? 0}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
                     {total?.cum_pending ?? 0}
