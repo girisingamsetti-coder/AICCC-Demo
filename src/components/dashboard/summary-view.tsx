@@ -188,7 +188,6 @@ export function SummaryView({
                 "HOD",
                 "Contractor",
                 "PMC",
-                "Created (On Date)",
                 "PMC Appr",
                 "PMC Rej",
                 "PMC In Prog",
@@ -209,7 +208,6 @@ export function SummaryView({
                 HOD: r.hod,
                 Contractor: r.contractor,
                 PMC: r.pmc,
-                "Created (On Date)": r.createdOnDate,
                 "PMC Appr": r.lvl1ApprOnDate,
                 "PMC Rej": r.lvl1RejOnDate,
                 "PMC In Prog": r.lvl1ProgressOnDate,
@@ -271,12 +269,6 @@ export function SummaryView({
                   className="border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
                 >
                   PMC
-                </th>
-                <th
-                  rowSpan={2}
-                  className="border-l border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
-                >
-                  Created
                 </th>
                 <th
                   colSpan={3}
@@ -396,7 +388,6 @@ export function SummaryView({
                     <td className="border-r border-slate-100 px-2 py-2 text-center text-slate-600">
                       {row.pmc || "-"}
                     </td>
-                    <NumCell value={row.createdOnDate} />
                     <NumCell value={row.lvl1ApprOnDate} tone="green" />
                     <NumCell value={row.lvl1RejOnDate} tone="red" />
                     <NumCell value={row.lvl1ProgressOnDate} tone="blue" />
@@ -434,9 +425,6 @@ export function SummaryView({
                     style={{ backgroundColor: '#FDF0DC' }}
                   >
                     -
-                  </td>
-                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
-                    {total?.created_on ?? 0}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
                     {total?.l1a ?? 0}
