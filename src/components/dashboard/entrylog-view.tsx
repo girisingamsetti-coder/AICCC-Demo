@@ -33,6 +33,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -759,6 +760,9 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
               <DialogTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
                 Add New Entry
               </DialogTitle>
+              <DialogDescription className="sr-only">
+                Fill in the form below to add a new entry to the daily entry log.
+              </DialogDescription>
             </div>
           </DialogHeader>
           <div className="px-5 py-4">
