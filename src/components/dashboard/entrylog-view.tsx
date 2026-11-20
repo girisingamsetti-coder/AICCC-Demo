@@ -173,11 +173,58 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
     }
   }
 
-  // Build unique values per column for the filter dropdowns
+  // Known option lists for columns that have a fixed set of values
+  // (independent of whether entries exist yet).
+  const KNOWN_OPTIONS: Record<string, string[]> = useMemo(() => {
+    const months = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ];
+    const now = new Date();
+    const reportingMonths: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      reportingMonths.push(`${months[d.getMonth()]} - ${d.getFullYear()}`);
+    }
+
+    return {
+      "Project Name": Array.from(
+        new Set(projects.map((p) => p.projectName).filter(Boolean))
+      ).sort((a, b) => a.localeCompare(b)),
+      Category: ["Environment", "OHS", "Social", "Road Safety"],
+      "Sub-Category / Form Title": [
+        "Environmental Compliance Monitoring Form",
+        "OHS - MONITORING",
+        "Gender",
+        "Labour Law Compliance",
+        "Skill Training and Employment",
+        "Social Safeguard Compliance for MPR",
+        "Road Safety",
+      ],
+      "Form ID": Array.from({ length: 100 }, (_, i) => `ID-${i + 1}`),
+      "Reporting Month": reportingMonths,
+      "Action Level": ["Level 1", "Level 2", "Level 3"],
+      "Action (Approved / Rejected)": [
+        "Submitted for approval",
+        "Approved",
+        "Rejected",
+      ],
+      "Current Level Status": ["PMC", "PGMC", "APCRDA"],
+      // Created Date, Action Date, Issues Raised → derived from entries below
+    };
+  }, [projects]);
+
+  // Build unique values per column: merge known options with any extra
+  // values found in existing entries so the dropdowns always show a full
+  // set of choices even when the table is empty.
   const uniqueValues = useMemo(() => {
     const map: Record<string, string[]> = {};
     for (const col of FILTERABLE_COLUMNS) {
       const set = new Set<string>();
+      // 1. Seed with known options
+      for (const v of KNOWN_OPTIONS[col] || []) set.add(v);
+      // 2. Add any values from existing entries (covers Created Date,
+      //    Action Date, Issues Raised, and any dynamically-added data)
       for (const e of allEntries) {
         const v = e[col];
         if (v && v.trim() !== "") set.add(v);
@@ -185,7 +232,7 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
       map[col] = Array.from(set).sort();
     }
     return map;
-  }, [allEntries]);
+  }, [allEntries, KNOWN_OPTIONS]);
 
   const filtered = useMemo(() => {
     return allEntries.filter((e) => {
@@ -638,7 +685,7 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
       {/* ===== Add New Data Modal Dialog (with background blur) ===== */}
       <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
         <DialogContent
-          className="max-h-[90vh] w-[95vw] max-w-[800px] overflow-y-auto border-[#8B1E3F]/15 p-0 backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+          className="max-h-[90vh] w-[95vw] max-w-[1100px] overflow-y-auto border-[#8B1E3F]/15 p-0 backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:max-w-[1100px]"
         >
           {/* Blurred overlay is handled by DialogOverlay; we add backdrop-blur on content too for the glass effect */}
           <DialogHeader className="flex flex-row items-center justify-between border-b border-slate-200 bg-[#FDF6EE] px-5 py-3">

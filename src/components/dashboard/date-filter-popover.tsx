@@ -190,13 +190,10 @@ export function DateFilterPopover({
               }}
               month={pendingDate}
               disabled={(date) => {
-                // Disable dates outside the min/max range
+                // Disable dates before the min date only.
+                // Future dates are allowed in the summary module so users can
+                // project/plan ahead.
                 if (minD && date < minD) return true;
-                if (maxD && date > maxD) return true;
-                // Disable future dates (after today)
-                const today = new Date();
-                today.setHours(23, 59, 59, 999); // end of today
-                if (date > today) return true;
                 return false;
               }}
               className="rounded-md"
