@@ -57,7 +57,8 @@ export interface SummaryTotal {
   l3r: number;
   l3p: number;
   cum_created: number;
-  cum_l3a: number;
+  cum_l3a: number;       // Level 3 (APCRDA) approved only — for KPI card
+  cum_all_appr: number;  // All approvals (PMC + PGMC + APCRDA) — for table footer
   cum_pending: number;
 }
 

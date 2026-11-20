@@ -469,7 +469,7 @@ export function SummaryView({
                     {total?.cum_created ?? 0}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
-                    {total?.cum_l3a ?? 0}
+                    {total?.cum_all_appr ?? 0}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
                     {total?.cum_pending ?? 0}

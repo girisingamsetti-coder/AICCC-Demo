@@ -46,6 +46,7 @@ export function computeSummary(
     l3p: 0,
     cum_created: 0,
     cum_l3a: 0,
+    cum_all_appr: 0,
     cum_pending: 0,
   };
 
@@ -61,7 +62,8 @@ export function computeSummary(
       l3r = 0,
       l3p = 0;
     let cumCreated = 0;
-    let cumL3a = 0;
+    let cumAllAppr = 0; // ALL approvals (PMC + PGMC + APCRDA)
+    let cumL3Only = 0;  // Level 3 (APCRDA) approved only
     let lastActivityDate: Date | null = null;
 
     for (const e of entries) {
@@ -110,15 +112,19 @@ export function computeSummary(
           else if (level === "Level 3") l3p += 1;
         }
       }
-      // Cumulative Level 3 approved (till selected date)
+      // Cumulative approved at ANY level (PMC, PGMC, or APCRDA) —
+      // for the "Approved" column in the Cumulative Status table.
       if (
         actionD &&
         selectedDate &&
         actionD.getTime() <= selectedDate.getTime() &&
-        level === "Level 3" &&
         action === "Approved"
       ) {
-        cumL3a += 1;
+        cumAllAppr += 1;
+        // Also track Level 3 only (for KPI card + pending calculation)
+        if (level === "Level 3") {
+          cumL3Only += 1;
+        }
       }
       // Last activity date
       if (actionD) {
@@ -128,7 +134,7 @@ export function computeSummary(
       }
     }
 
-    const cumPending = cumCreated - cumL3a;
+    const cumPending = cumCreated - cumL3Only;
     const isActive =
       createdOn ||
       l1a ||
@@ -152,7 +158,8 @@ export function computeSummary(
     totals.l3r += l3r;
     totals.l3p += l3p;
     totals.cum_created += cumCreated;
-    totals.cum_l3a += cumL3a;
+    totals.cum_l3a += cumL3Only;
+    totals.cum_all_appr += cumAllAppr;
     totals.cum_pending += cumPending;
 
     return {
@@ -171,7 +178,7 @@ export function computeSummary(
       lvl3RejOnDate: l3r,
       lvl3ProgressOnDate: l3p,
       cumCreated,
-      cumLvl3Appr: cumL3a,
+      cumLvl3Appr: cumAllAppr,
       cumPending,
       lastActivityDate: lastActivityDate
         ? lastActivityDate.toISOString().slice(0, 10)
