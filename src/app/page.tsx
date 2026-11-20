@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { SiteHeader } from "@/components/dashboard/site-header";
 import { ModuleTabs, type MenuKey } from "@/components/dashboard/module-tabs";
+import { EmptyView } from "@/components/dashboard/empty-view";
 import { SummaryView } from "@/components/dashboard/summary-view";
 import { EntryLogView } from "@/components/dashboard/entrylog-view";
-import { DashboardView } from "@/components/dashboard/dashboard-view";
 import type { ExcelData } from "@/lib/types";
 
 export default function Home() {
@@ -52,7 +52,7 @@ export default function Home() {
 
       {/* Main content */}
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        {/* Content area - dashboard scrolls within content area,
+        {/* Content area - dashboard is empty,
             summary & entry log use internal scroll (overflow hidden) */}
         <div
           className={
@@ -71,26 +71,7 @@ export default function Home() {
               </div>
             </div>
           ) : active === "dashboard" ? (
-            data ? (
-              <DashboardView
-                key={`dash-${data.defaultDate}`}
-                projects={data.projects}
-                entries={data.entries}
-                defaultDate={data.defaultDate}
-                minDate={data.minDate}
-                maxDate={data.maxDate}
-                loading={loading}
-              />
-            ) : (
-              <DashboardView
-                projects={[]}
-                entries={[]}
-                defaultDate=""
-                minDate=""
-                maxDate=""
-                loading={loading}
-              />
-            )
+            <EmptyView />
           ) : active === "summary" ? (
             data ? (
               <SummaryView

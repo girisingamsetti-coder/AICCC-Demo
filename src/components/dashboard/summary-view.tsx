@@ -284,26 +284,29 @@ export function SummaryView({
                 >
                   PMC
                 </th>
-                <th className="border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold">
-                  Selected Date
+                <th
+                  rowSpan={2}
+                  className="border-l border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+                >
+                  Created
                 </th>
                 <th
                   colSpan={3}
                   className="border-l border-r border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold"
                 >
-                  PMC (On Date)
+                  PMC
                 </th>
                 <th
                   colSpan={3}
                   className="border-l border-r border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold"
                 >
-                  PGMC (On Date)
+                  PGMC
                 </th>
                 <th
                   colSpan={3}
                   className="border-l border-r border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold"
                 >
-                  APCRDA (On Date)
+                  APCRDA
                 </th>
                 <th
                   colSpan={3}
@@ -326,9 +329,6 @@ export function SummaryView({
               </tr>
               {/* Sub header row */}
               <tr className="bg-[#7A1A37] text-white">
-                <th className="border-l border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Created
-                </th>
                 <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
                   Appr
                 </th>
