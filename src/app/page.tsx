@@ -68,6 +68,10 @@ export default function Home() {
     return { min, max };
   }, [combinedEntries, data]);
 
+  // Use real today as the default selected date so entries added today
+  // are immediately visible in the Summary without manual date changes.
+  const todayStr = new Date().toISOString().slice(0, 10);
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#F7F8FA]">
       {/* Header */}
@@ -108,7 +112,7 @@ export default function Home() {
                 key="summary-loaded"
                 projects={data.projects}
                 entries={combinedEntries}
-                defaultDate={data.defaultDate}
+                defaultDate={todayStr}
                 minDate={effectiveDateRange.min || data.minDate}
                 maxDate={effectiveDateRange.max || data.maxDate}
                 loading={loading}

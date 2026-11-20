@@ -34,6 +34,8 @@ function safeParse(s: string): Date | undefined {
 
 /**
  * Determine which preset matches a given selected date.
+ * "Today" / "Yesterday" / "Last 7 / 30" are relative to the REAL current date
+ * (not the data's defaultDate) so entries added today are visible.
  */
 function detectPreset(
   date: string,
@@ -41,13 +43,14 @@ function detectPreset(
   maxDate: string
 ): Preset {
   if (!date) return "today";
-  if (date === defaultDate) return "today";
+  const realToday = format(new Date(), "yyyy-MM-dd");
+  if (date === realToday) return "today";
   if (date === maxDate) return "overall";
-  const def = safeParse(defaultDate);
+  const today = safeParse(realToday);
   const sel = safeParse(date);
-  if (def && sel) {
+  if (today && sel) {
     const diff = Math.round(
-      (def.getTime() - sel.getTime()) / (1000 * 60 * 60 * 24)
+      (today.getTime() - sel.getTime()) / (1000 * 60 * 60 * 24)
     );
     if (diff === 1) return "yesterday";
     if (diff === 6) return "last7";
@@ -95,23 +98,23 @@ export function DateFilterPopover({
 
   const handlePresetClick = (preset: Preset) => {
     setPendingPreset(preset);
-    const def = safeParse(defaultDate);
+    const realToday = new Date();
     const max = safeParse(maxDate);
     switch (preset) {
       case "overall":
         if (max) setPendingDate(max);
         break;
       case "today":
-        if (def) setPendingDate(def);
+        setPendingDate(realToday);
         break;
       case "yesterday":
-        if (def) setPendingDate(subDays(def, 1));
+        setPendingDate(subDays(realToday, 1));
         break;
       case "last7":
-        if (def) setPendingDate(subDays(def, 6));
+        setPendingDate(subDays(realToday, 6));
         break;
       case "last30":
-        if (def) setPendingDate(subDays(def, 29));
+        setPendingDate(subDays(realToday, 29));
         break;
       case "custom":
         // keep current pendingDate; user will pick from calendar
