@@ -110,17 +110,6 @@ export default function Home() {
           )}
         </div>
       </main>
-
-      {/* Sticky footer */}
-      <footer className="shrink-0 border-t border-amber-100/60 bg-[#FDF6EE] px-4 py-2 text-center">
-        <p className="text-[11px] font-medium text-[#8B1E3F]">
-          Andhra Pradesh Capital Region Development Authority &middot; Amaravati
-          Integrated Command &amp; Control Center (AICCC)
-        </p>
-        <p className="text-[10px] text-[#A0522D]">
-          E&amp;S Forms Day-wise Project Tracker &middot; Internal Dashboard
-        </p>
-      </footer>
     </div>
   );
 }

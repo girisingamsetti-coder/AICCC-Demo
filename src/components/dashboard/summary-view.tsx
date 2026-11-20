@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  Calendar,
   Download,
   Search,
   TrendingUp,
@@ -14,6 +13,7 @@ import {
 import type { Project, EntryLogRow, ComputedSummary } from "@/lib/types";
 import { computeSummary } from "@/lib/compute-summary";
 import { exportToExcel } from "@/lib/export-excel";
+import { DateFilterPopover } from "@/components/dashboard/date-filter-popover";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -168,30 +168,14 @@ export function SummaryView({
               options={pmcOptions}
             />
           </div>
-          {/* Date filter - dark glassmorphism style */}
-          <div className="ml-auto flex items-center gap-2 rounded-xl border border-[#3a424d] bg-[#1c2129] px-3 py-1.5 shadow-sm">
-            <Calendar className="h-4 w-4 shrink-0 text-[#4be0d8]" />
-            <span className="whitespace-nowrap text-xs font-medium text-[#8b93a1]">
-              Date:
-            </span>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value || defaultDate)}
-              className="h-7 rounded-lg border border-[#3a424d] bg-[#1a1f27] px-2 text-xs font-semibold text-[#e8eaed] outline-none focus:border-[#4be0d8] focus:ring-1 focus:ring-[#4be0d8]/50 [color-scheme:dark]"
-            />
-            <button
-              onClick={() => setSelectedDate(defaultDate)}
-              className="flex h-7 items-center rounded-lg px-3 text-[10px] font-semibold text-white shadow-sm transition hover:opacity-90"
-              style={{
-                background:
-                  "linear-gradient(90deg, #2bd9d0, #3b82f6, #8b5cf6)",
-              }}
-              title="Clear to default date"
-            >
-              Clear
-            </button>
-          </div>
+          {/* Date filter - popover style with presets + calendar */}
+          <DateFilterPopover
+            selectedDate={selectedDate}
+            defaultDate={defaultDate}
+            minDate={minDate}
+            maxDate={maxDate}
+            onChange={(d) => setSelectedDate(d)}
+          />
           {/* Export button */}
           <button
             onClick={() => {
