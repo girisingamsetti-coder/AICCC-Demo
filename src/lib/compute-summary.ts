@@ -93,18 +93,18 @@ export function computeSummary(
         else if (level === "Level 3" && action === "Approved") l3a += 1;
         else if (level === "Level 3" && action === "Rejected") l3r += 1;
       }
-      // In Progress at a level = submitted to that level, not yet
-      // approved/rejected (created <= selected date, no action date OR
-      // action date > selected date)
+      // In Progress at a level = submitted to that level (the form is
+      // pending at that level waiting for approval/rejection).
+      // "Submitted for approval" IS the in-progress state — it should
+      // always count as In Progress at its level as long as the form
+      // was created on or before the selected date.
       if (
         createdD &&
         selectedDate &&
         createdD.getTime() <= selectedDate.getTime()
       ) {
         const isSubmitted = action.toLowerCase().includes("submitted");
-        const notYetActed =
-          !actionD || actionD.getTime() > selectedDate.getTime();
-        if (isSubmitted && notYetActed) {
+        if (isSubmitted) {
           if (level === "Level 1") l1p += 1;
           else if (level === "Level 2") l2p += 1;
           else if (level === "Level 3") l3p += 1;
