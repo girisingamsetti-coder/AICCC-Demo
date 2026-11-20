@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/dashboard/site-header";
 import { ModuleTabs, type MenuKey } from "@/components/dashboard/module-tabs";
 import { EmptyView } from "@/components/dashboard/empty-view";
@@ -44,6 +44,30 @@ export default function Home() {
     };
   }, []);
 
+  // Combine server entries (excluding deleted) + locally added entries
+  // so both the Summary and Daily Entry Log reflect the same data.
+  const combinedEntries: EntryLogRow[] = useMemo(() => {
+    if (!data) return localEntries;
+    const keptServer = data.entries.filter(
+      (_, idx) => !deletedServerIdx.has(idx)
+    );
+    return [...localEntries, ...keptServer];
+  }, [data, localEntries, deletedServerIdx]);
+
+  // Recalculate the date range to include locally added entries
+  // so the Summary's date filter can cover them.
+  const effectiveDateRange = useMemo(() => {
+    const dates: string[] = [];
+    for (const e of combinedEntries) {
+      if (e["Created Date"]) dates.push(e["Created Date"]);
+      if (e["Action Date"]) dates.push(e["Action Date"]);
+    }
+    dates.sort();
+    const min = dates[0] || data?.minDate || "";
+    const max = dates[dates.length - 1] || data?.maxDate || "";
+    return { min, max };
+  }, [combinedEntries, data]);
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#F7F8FA]">
       {/* Header */}
@@ -81,12 +105,12 @@ export default function Home() {
           ) : active === "summary" ? (
             data ? (
               <SummaryView
-                key={`sum-${data.defaultDate}`}
+                key="summary-loaded"
                 projects={data.projects}
-                entries={data.entries}
+                entries={combinedEntries}
                 defaultDate={data.defaultDate}
-                minDate={data.minDate}
-                maxDate={data.maxDate}
+                minDate={effectiveDateRange.min || data.minDate}
+                maxDate={effectiveDateRange.max || data.maxDate}
                 loading={loading}
               />
             ) : (
