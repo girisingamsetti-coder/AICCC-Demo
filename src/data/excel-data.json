@@ -1,0 +1,847 @@
+{
+  "projects": [
+    {
+      "projectName": "Zone - 1A",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Nippon Koei"
+    },
+    {
+      "projectName": "Zone - 1B",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Nippon Koei"
+    },
+    {
+      "projectName": "Zone - 2A",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "Zone - 2B",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "Zone - 5A",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Zone - 5C",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Zone - 5D",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Zone - 3B",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Zone - 6",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "Zone - 9",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Zone - 9A",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Zone - 12A",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Nippon Koei"
+    },
+    {
+      "projectName": "Zone - 3A",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Zone - 4",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "Zone - 5B",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Zone - 10",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "Zone - 7",
+      "hod": "ADCL",
+      "contractor": "L&T",
+      "pmc": "Nippon Koei"
+    },
+    {
+      "projectName": "Zone - 12",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "Nippon Koei"
+    },
+    {
+      "projectName": "Zone - 8",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "Zone - 11",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "AQCC",
+      "hod": "AGICL",
+      "contractor": "L&T",
+      "pmc": "Nippon Koei"
+    },
+    {
+      "projectName": "Construction of Shell & Core for Twin Office Towers (T1 & T2) at Amaravati Quantum Valley",
+      "hod": "AGICL",
+      "contractor": "L&T",
+      "pmc": ""
+    },
+    {
+      "projectName": "Governor's Residence Complex",
+      "hod": "AGICL",
+      "contractor": "BSR",
+      "pmc": "Nippon Koei"
+    },
+    {
+      "projectName": "STP - Package 1 (Zone - 1,2,3,5,6)",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "STP - Package 2 (Zone - 4,7,9A,10)",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "STP - Package 3 (Zone - 12,12A)",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "PEB Structure (4th Shed)",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": ""
+    },
+    {
+      "projectName": "Project Office Balance Works",
+      "hod": "AGICL",
+      "contractor": "KPC",
+      "pmc": "Feedback"
+    },
+    {
+      "projectName": "E3 Road Phase III Road to Old Mangalagiri Highway",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "E3 Phase III - Extn. upto NH-16",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "Flood Pumping Station - 2(8400 Cusec)",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "E1 Road - Bridge with Ship Lock",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "E1 Karakatta Road - Part A (Ch:0+300 to Ch:2+480)",
+      "hod": "ADCL",
+      "contractor": "MVR",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "E1 Karakatta Road - Part B (Ch:2+480 to Ch:4+990)",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "E1 Karakatta Road - Part C (Ch:4+990 to Ch:7+200)",
+      "hod": "ADCL",
+      "contractor": "MVR",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "E6 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "E2 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "Flood Works - KV, PV, Sakhamuru Reservoir",
+      "hod": "ADCL",
+      "contractor": "MVR",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "Flood Works- Gravity Canal, Krishnayapalem Reservoir",
+      "hod": "ADCL",
+      "contractor": "MVR",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "Flood Works - Neerukonda Reservoir",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "TYPSA"
+    },
+    {
+      "projectName": "Happy Nest",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": "Feedback"
+    },
+    {
+      "projectName": "E12 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "N18 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "Tower 3 and 4 - Structure",
+      "hod": "AGICL",
+      "contractor": "L&T",
+      "pmc": "Colliers"
+    },
+    {
+      "projectName": "Tower 1 and 2 - Structure",
+      "hod": "AGICL",
+      "contractor": "SPCL",
+      "pmc": "Colliers"
+    },
+    {
+      "projectName": "GAD Tower - Structure",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": "Colliers"
+    },
+    {
+      "projectName": "GOs and Group D employees - Housing",
+      "hod": "AGICL",
+      "contractor": "SPCL",
+      "pmc": "Feedback"
+    },
+    {
+      "projectName": "GOs and Group D employees - External Infra",
+      "hod": "AGICL",
+      "contractor": "SPCL",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "GOs and Group D employees - Construction 2nos of Club House",
+      "hod": "AGICL",
+      "contractor": "SPCL",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "NGO (Housing+Ext. Infra) - 9 Towers",
+      "hod": "AGICL",
+      "contractor": "L&T",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "NGO (Housing+Ext. Infra) - 12 Towers",
+      "hod": "AGICL",
+      "contractor": "L&T",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "N16 Road",
+      "hod": "ADCL",
+      "contractor": "BSCPL",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "E11 Road",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "N14 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "N10 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "N8 Road",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "N17 Road",
+      "hod": "ADCL",
+      "contractor": "BSCPL",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "E5 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "E13 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "N4 Road",
+      "hod": "ADCL",
+      "contractor": "BSCPL",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "N1 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Voyants"
+    },
+    {
+      "projectName": "E10 Road",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "N2 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Voyants"
+    },
+    {
+      "projectName": "N7 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "E7 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "N3A and N3B Road",
+      "hod": "ADCL",
+      "contractor": "BSCPL",
+      "pmc": "Voyants"
+    },
+    {
+      "projectName": "E4 Road",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "N5 Road",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "Voyants"
+    },
+    {
+      "projectName": "N13 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "E3 Road - Phase II",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "MaRS"
+    },
+    {
+      "projectName": "E16 Road",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "Voyants"
+    },
+    {
+      "projectName": "E15 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "N15 Road",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "N12 Road",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "N11 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "N9 Road",
+      "hod": "ADCL",
+      "contractor": "BSR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "N6 Utilities",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "E14 Road",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "E9 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "E8 Road",
+      "hod": "ADCL",
+      "contractor": "RVR",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "E3 Road - Phase I",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "Aarvee"
+    },
+    {
+      "projectName": "Bungalows for Principal Secretaries & Secretaries",
+      "hod": "AGICL",
+      "contractor": "KMV",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "Additional work of AIS Secretary & AIS Principal Secretary Bungalows",
+      "hod": "AGICL",
+      "contractor": "KMV",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "Clubhouse Building (G+4) to AIS, Secretaries and Principal Secretaries",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "Construction of Additional Bungalows at Rayapudi Village",
+      "hod": "AGICL",
+      "contractor": "KMV",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "Hon'ble MLAs and MLCs and AIS Officers - Housing",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "Clubhouse Building (G+3) to Ho'ble MLAs and MLCs",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "Assembly - Structure",
+      "hod": "AGICL",
+      "contractor": "L&T",
+      "pmc": "TUV"
+    },
+    {
+      "projectName": "High Court",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": "TUV"
+    },
+    {
+      "projectName": "Project Office",
+      "hod": "AGICL",
+      "contractor": "KPC",
+      "pmc": "Feedback"
+    },
+    {
+      "projectName": "Bungalows for Hon'ble Ministers & Hon'ble Judges",
+      "hod": "AGICL",
+      "contractor": "BSR",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "Construction of Chief Justice Bungalow",
+      "hod": "AGICL",
+      "contractor": "BSR",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "Construction of Club or Guest House for Hon’ble Judges near Nelapadu",
+      "hod": "AGICL",
+      "contractor": "BSR",
+      "pmc": "Bureau Veritas"
+    },
+    {
+      "projectName": "E13 Road - Extn. upto NH-16",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Voyants"
+    },
+    {
+      "projectName": "E15 Road - Extn. upto NH-16",
+      "hod": "ADCL",
+      "contractor": "MEIL",
+      "pmc": "Voyants"
+    },
+    {
+      "projectName": "3 PEB structures near Project Office",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": ""
+    },
+    {
+      "projectName": "Water Distribution Centres (WDCs)",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "Water Treatment Plant (WTP)",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": "LASA"
+    },
+    {
+      "projectName": "Jungle Clearance",
+      "hod": "ADCL",
+      "contractor": "NCC",
+      "pmc": ""
+    },
+    {
+      "projectName": "MEP for 3 PEB Structures",
+      "hod": "AGICL",
+      "contractor": "NCC",
+      "pmc": ""
+    },
+    {
+      "projectName": "AGC Infrastructure",
+      "hod": "AGICL",
+      "contractor": "MEIL",
+      "pmc": "Tractebel"
+    },
+    {
+      "projectName": "Judicial Academy",
+      "hod": "",
+      "contractor": "NCC",
+      "pmc": ""
+    },
+    {
+      "projectName": "220KV EHV lines rerouting",
+      "hod": "APCPDCL",
+      "contractor": "BSR",
+      "pmc": ""
+    },
+    {
+      "projectName": "400KV DC lines rerouting",
+      "hod": "APCPDCL",
+      "contractor": "PVR & KRRTPPL",
+      "pmc": ""
+    }
+  ],
+  "entryLogHeaders": [
+    "S.No",
+    "Team Member",
+    "Project Name",
+    "Category",
+    "Sub-Category / Form Title",
+    "Form ID",
+    "Reporting Month",
+    "Created Date",
+    "Action Date",
+    "Action Level",
+    "Action (Approved / Rejected)",
+    "Approval Work Flow",
+    "Issues Raised",
+    "Remarks"
+  ],
+  "entries": [
+    {
+      "S.No": "1",
+      "Team Member": "Member 6",
+      "Project Name": "E12 Road",
+      "Category": "Road Safety",
+      "Sub-Category / Form Title": "Road Safety",
+      "Form ID": "ID-3",
+      "Reporting Month": "",
+      "Created Date": "2026-11-17",
+      "Action Date": "2026-11-17",
+      "Action Level": "Level 2",
+      "Action (Approved / Rejected)": "Approved",
+      "Approval Work Flow": "1/3",
+      "Issues Raised": "0",
+      "Remarks": ""
+    },
+    {
+      "S.No": "2",
+      "Team Member": "Member 1",
+      "Project Name": "E4 Road",
+      "Category": "Environment",
+      "Sub-Category / Form Title": "Environmental Compliance Monitoring Form",
+      "Form ID": "ID-11",
+      "Reporting Month": "November - 2026",
+      "Created Date": "2026-11-17",
+      "Action Date": "",
+      "Action Level": "Level 1",
+      "Action (Approved / Rejected)": "Submitted for approval",
+      "Approval Work Flow": "0/3",
+      "Issues Raised": "0",
+      "Remarks": ""
+    },
+    {
+      "S.No": "3",
+      "Team Member": "Member 1",
+      "Project Name": "E4 Road",
+      "Category": "OHS",
+      "Sub-Category / Form Title": "OHS - MONITORING",
+      "Form ID": "ID-10",
+      "Reporting Month": "October - 2026",
+      "Created Date": "2026-11-10",
+      "Action Date": "2026-11-17",
+      "Action Level": "Level 1",
+      "Action (Approved / Rejected)": "Approved",
+      "Approval Work Flow": "1/3",
+      "Issues Raised": "0",
+      "Remarks": ""
+    },
+    {
+      "S.No": "4",
+      "Team Member": "Member 1",
+      "Project Name": "E4 Road",
+      "Category": "Road Safety",
+      "Sub-Category / Form Title": "Road Safety",
+      "Form ID": "ID-8",
+      "Reporting Month": "October - 2026",
+      "Created Date": "2026-11-05",
+      "Action Date": "2026-11-17",
+      "Action Level": "Level 1",
+      "Action (Approved / Rejected)": "Rejected",
+      "Approval Work Flow": "0/3",
+      "Issues Raised": "2",
+      "Remarks": ""
+    },
+    {
+      "S.No": "5",
+      "Team Member": "Member 2",
+      "Project Name": "E2 Road",
+      "Category": "Social",
+      "Sub-Category / Form Title": "Gender",
+      "Form ID": "ID-5",
+      "Reporting Month": "October - 2026",
+      "Created Date": "2026-11-08",
+      "Action Date": "2026-11-17",
+      "Action Level": "Level 2",
+      "Action (Approved / Rejected)": "Approved",
+      "Approval Work Flow": "2/3",
+      "Issues Raised": "0",
+      "Remarks": ""
+    },
+    {
+      "S.No": "6",
+      "Team Member": "Member 2",
+      "Project Name": "E2 Road",
+      "Category": "Social",
+      "Sub-Category / Form Title": "Labour Law Compliance",
+      "Form ID": "ID-6",
+      "Reporting Month": "October - 2026",
+      "Created Date": "2026-11-09",
+      "Action Date": "2026-11-17",
+      "Action Level": "Level 2",
+      "Action (Approved / Rejected)": "Rejected",
+      "Approval Work Flow": "1/3",
+      "Issues Raised": "1",
+      "Remarks": ""
+    },
+    {
+      "S.No": "7",
+      "Team Member": "Member 3",
+      "Project Name": "E5 Road",
+      "Category": "Social",
+      "Sub-Category / Form Title": "Skill Training and Employment",
+      "Form ID": "ID-4",
+      "Reporting Month": "October - 2026",
+      "Created Date": "2026-11-01",
+      "Action Date": "2026-11-17",
+      "Action Level": "Level 3",
+      "Action (Approved / Rejected)": "Approved",
+      "Approval Work Flow": "3/3",
+      "Issues Raised": "0",
+      "Remarks": ""
+    },
+    {
+      "S.No": "8",
+      "Team Member": "Member 3",
+      "Project Name": "E5 Road",
+      "Category": "Social",
+      "Sub-Category / Form Title": "Social Safeguard Compliance for MPR",
+      "Form ID": "ID-3",
+      "Reporting Month": "October - 2026",
+      "Created Date": "2026-11-02",
+      "Action Date": "2026-11-17",
+      "Action Level": "Level 3",
+      "Action (Approved / Rejected)": "Rejected",
+      "Approval Work Flow": "2/3",
+      "Issues Raised": "3",
+      "Remarks": ""
+    },
+    {
+      "S.No": "9",
+      "Team Member": "Member 4",
+      "Project Name": "Zone - 1A",
+      "Category": "Environment",
+      "Sub-Category / Form Title": "Environmental Compliance Monitoring Form",
+      "Form ID": "ID-9",
+      "Reporting Month": "October - 2026",
+      "Created Date": "2026-11-15",
+      "Action Date": "2026-11-16",
+      "Action Level": "Level 3",
+      "Action (Approved / Rejected)": "Approved",
+      "Approval Work Flow": "3/3",
+      "Issues Raised": "0",
+      "Remarks": ""
+    },
+    {
+      "S.No": "10",
+      "Team Member": "Member 4",
+      "Project Name": "Zone - 1A",
+      "Category": "OHS",
+      "Sub-Category / Form Title": "OHS - MONITORING",
+      "Form ID": "ID-10",
+      "Reporting Month": "November - 2026",
+      "Created Date": "2026-11-16",
+      "Action Date": "",
+      "Action Level": "Level 1",
+      "Action (Approved / Rejected)": "Submitted for approval",
+      "Approval Work Flow": "0/3",
+      "Issues Raised": "0",
+      "Remarks": ""
+    }
+  ],
+  "defaultDate": "2026-11-17",
+  "minDate": "2026-11-01",
+  "maxDate": "2026-11-17",
+  "summaryGroupHeaders": [
+    "Project Details",
+    "",
+    "",
+    "",
+    "Selected Date",
+    "Level 1 (On Date)",
+    "",
+    "Level 2 (On Date)",
+    "",
+    "Level 3 (On Date)",
+    "",
+    "Past + Till Selected Date (Cumulative Status)",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "summaryColumnHeaders": [
+    "Project Name",
+    "HOD",
+    "Contractor",
+    "PMC",
+    "Created (On Date)",
+    "Lvl 1 Appr (On Date)",
+    "Lvl 1 Rej (On Date)",
+    "Lvl 2 Appr (On Date)",
+    "Lvl 2 Rej (On Date)",
+    "Lvl 3 Appr (On Date)",
+    "Lvl 3 Rej (On Date)",
+    "Cumulative Created (Till Date)",
+    "Cumulative Lvl 3 Appr (Till Date)",
+    "Cumulative Pending (Till Date)",
+    "Last Activity Date",
+    "Today's Activity Status"
+  ],
+  "entryLogTitle": "APCRDA / ADCL - Single Shared Daily Entry Log (All 10 Team Members)",
+  "summaryTitle": "APCRDA / ADCL - E&S Forms Daily & Cumulative Level-Wise Final Output Report"
+}

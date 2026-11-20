@@ -1,0 +1,673 @@
+     1→"use client";
+     2→
+     3→import { useMemo, useState } from "react";
+     4→import {
+     5→  Calendar,
+     6→  Download,
+     7→  Search,
+     8→  TrendingUp,
+     9→  CheckCircle2,
+    10→  Clock,
+    11→  FileText,
+    12→  ChevronDown,
+    13→} from "lucide-react";
+    14→import type { Project, EntryLogRow, ComputedSummary } from "@/lib/types";
+    15→import { computeSummary } from "@/lib/compute-summary";
+    16→import { exportToExcel } from "@/lib/export-excel";
+    17→import { cn } from "@/lib/utils";
+    18→
+    19→interface Props {
+    20→  projects: Project[];
+    21→  entries: EntryLogRow[];
+    22→  defaultDate: string;
+    23→  minDate: string;
+    24→  maxDate: string;
+    25→  loading: boolean;
+    26→}
+    27→
+    28→export function SummaryView({
+    29→  projects,
+    30→  entries,
+    31→  defaultDate,
+    32→  minDate,
+    33→  maxDate,
+    34→  loading,
+    35→}: Props) {
+    36→  const [selectedDate, setSelectedDate] = useState(defaultDate);
+    37→  const [projectFilter, setProjectFilter] = useState("all");
+    38→  const [hodFilter, setHodFilter] = useState("all");
+    39→  const [contractorFilter, setContractorFilter] = useState("all");
+    40→  const [pmcFilter, setPmcFilter] = useState("all");
+    41→  const [query, setQuery] = useState("");
+    42→
+    43→  // Compute summary for the selected date
+    44→  const computed: ComputedSummary | null = useMemo(() => {
+    45→    if (!projects.length) return null;
+    46→    return computeSummary(projects, entries, selectedDate);
+    47→  }, [projects, entries, selectedDate]);
+    48→
+    49→  // Build unique filter option lists
+    50→  const projectOptions = useMemo(
+    51→    () => Array.from(new Set(projects.map((r) => r.projectName))).filter(Boolean),
+    52→    [projects]
+    53→  );
+    54→  const hodOptions = useMemo(
+    55→    () => Array.from(new Set(projects.map((r) => r.hod))).filter(Boolean),
+    56→    [projects]
+    57→  );
+    58→  const contractorOptions = useMemo(
+    59→    () => Array.from(new Set(projects.map((r) => r.contractor))).filter(Boolean),
+    60→    [projects]
+    61→  );
+    62→  const pmcOptions = useMemo(
+    63→    () => Array.from(new Set(projects.map((r) => r.pmc))).filter(Boolean),
+    64→    [projects]
+    65→  );
+    66→
+    67→  const filtered = useMemo(() => {
+    68→    if (!computed) return [];
+    69→    const q = query.toLowerCase();
+    70→    return computed.rows.filter((r) => {
+    71→      const okProject =
+    72→        projectFilter === "all" || r.projectName === projectFilter;
+    73→      const okHod = hodFilter === "all" || r.hod === hodFilter;
+    74→      const okContractor =
+    75→        contractorFilter === "all" || r.contractor === contractorFilter;
+    76→      const okPmc = pmcFilter === "all" || r.pmc === pmcFilter;
+    77→      const okQuery =
+    78→        !q ||
+    79→        r.projectName.toLowerCase().includes(q) ||
+    80→        r.hod.toLowerCase().includes(q) ||
+    81→        r.contractor.toLowerCase().includes(q) ||
+    82→        r.pmc.toLowerCase().includes(q);
+    83→      return okProject && okHod && okContractor && okPmc && okQuery;
+    84→    });
+    85→  }, [computed, projectFilter, hodFilter, contractorFilter, pmcFilter, query]);
+    86→
+    87→  const total = computed?.total;
+    88→
+    89→  return (
+    90→    <div className="flex h-full flex-col gap-4">
+    91→      {/* Row 1: KPI cards (fills full width) */}
+    92→      <div className="shrink-0 rounded-xl border border-amber-100 bg-white p-1.5 shadow-sm">
+    93→        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" style={{ minHeight: "40px" }}>
+    94→          <KpiCard
+    95→            label="Cumulative Created"
+    96→            value={total?.cum_created ?? 0}
+    97→            icon={<FileText className="h-4 w-4" />}
+    98→            tone="maroon"
+    99→          />
+   100→          <KpiCard
+   101→            label="APCRDA Approved"
+   102→            value={total?.cum_l3a ?? 0}
+   103→            icon={<CheckCircle2 className="h-4 w-4" />}
+   104→            tone="green"
+   105→          />
+   106→          <KpiCard
+   107→            label="Cumulative Pending"
+   108→            value={total?.cum_pending ?? 0}
+   109→            icon={<Clock className="h-4 w-4" />}
+   110→            tone="amber"
+   111→          />
+   112→          <KpiCard
+   113→            label="Created (On Date)"
+   114→            value={total?.created_on ?? 0}
+   115→            icon={<TrendingUp className="h-4 w-4" />}
+   116→            tone="blue"
+   117→          />
+   118→        </div>
+   119→      </div>
+   120→
+   121→      {/* Row 2: search + column filters (equal width) + date filter + export */}
+   122→      <div className="shrink-0 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+   123→        <div className="flex flex-wrap items-end gap-2">
+   124→          {/* 5 equal-width items: Search + Project Name + HOD + Contractor + PMC */}
+   125→          <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+   126→            {/* Search */}
+   127→            <div className="flex flex-col gap-0.5">
+   128→              <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+   129→                Search
+   130→              </span>
+   131→              <div className="relative w-full">
+   132→                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+   133→                <input
+   134→                  value={query}
+   135→                  onChange={(e) => setQuery(e.target.value)}
+   136→                  placeholder="Search..."
+   137→                  className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+   138→                />
+   139→              </div>
+   140→            </div>
+   141→            {/* Project Name filter */}
+   142→            <FilterSelect
+   143→              label="Project Name"
+   144→              value={projectFilter}
+   145→              onChange={setProjectFilter}
+   146→              options={projectOptions}
+   147→            />
+   148→            {/* HOD filter */}
+   149→            <FilterSelect
+   150→              label="HOD"
+   151→              value={hodFilter}
+   152→              onChange={setHodFilter}
+   153→              options={hodOptions}
+   154→            />
+   155→            {/* Contractor filter */}
+   156→            <FilterSelect
+   157→              label="Contractor"
+   158→              value={contractorFilter}
+   159→              onChange={setContractorFilter}
+   160→              options={contractorOptions}
+   161→            />
+   162→            {/* PMC filter */}
+   163→            <FilterSelect
+   164→              label="PMC"
+   165→              value={pmcFilter}
+   166→              onChange={setPmcFilter}
+   167→              options={pmcOptions}
+   168→            />
+   169→          </div>
+   170→          {/* Date filter - dark glassmorphism style */}
+   171→          <div className="ml-auto flex items-center gap-2 rounded-xl border border-[#3a424d] bg-[#1c2129] px-3 py-1.5 shadow-sm">
+   172→            <Calendar className="h-4 w-4 shrink-0 text-[#4be0d8]" />
+   173→            <span className="whitespace-nowrap text-xs font-medium text-[#8b93a1]">
+   174→              Date:
+   175→            </span>
+   176→            <input
+   177→              type="date"
+   178→              value={selectedDate}
+   179→              onChange={(e) => setSelectedDate(e.target.value || defaultDate)}
+   180→              className="h-7 rounded-lg border border-[#3a424d] bg-[#1a1f27] px-2 text-xs font-semibold text-[#e8eaed] outline-none focus:border-[#4be0d8] focus:ring-1 focus:ring-[#4be0d8]/50 [color-scheme:dark]"
+   181→            />
+   182→            <button
+   183→              onClick={() => setSelectedDate(defaultDate)}
+   184→              className="flex h-7 items-center rounded-lg px-3 text-[10px] font-semibold text-white shadow-sm transition hover:opacity-90"
+   185→              style={{
+   186→                background:
+   187→                  "linear-gradient(90deg, #2bd9d0, #3b82f6, #8b5cf6)",
+   188→              }}
+   189→              title="Clear to default date"
+   190→            >
+   191→              Clear
+   192→            </button>
+   193→          </div>
+   194→          {/* Export button */}
+   195→          <button
+   196→            onClick={() => {
+   197→              const exportHeaders = [
+   198→                "Project Name",
+   199→                "HOD",
+   200→                "Contractor",
+   201→                "PMC",
+   202→                "Created (On Date)",
+   203→                "PMC Appr",
+   204→                "PMC Rej",
+   205→                "PMC In Prog",
+   206→                "PGMC Appr",
+   207→                "PGMC Rej",
+   208→                "PGMC In Prog",
+   209→                "APCRDA Appr",
+   210→                "APCRDA Rej",
+   211→                "APCRDA In Prog",
+   212→                "Cumulative Created",
+   213→                "Cumulative Approved",
+   214→                "Cumulative Pending",
+   215→                "Last Activity Date",
+   216→                "Today's Status",
+   217→              ];
+   218→              const excelRows = filtered.map((r) => ({
+   219→                "Project Name": r.projectName,
+   220→                HOD: r.hod,
+   221→                Contractor: r.contractor,
+   222→                PMC: r.pmc,
+   223→                "Created (On Date)": r.createdOnDate,
+   224→                "PMC Appr": r.lvl1ApprOnDate,
+   225→                "PMC Rej": r.lvl1RejOnDate,
+   226→                "PMC In Prog": r.lvl1ProgressOnDate,
+   227→                "PGMC Appr": r.lvl2ApprOnDate,
+   228→                "PGMC Rej": r.lvl2RejOnDate,
+   229→                "PGMC In Prog": r.lvl2ProgressOnDate,
+   230→                "APCRDA Appr": r.lvl3ApprOnDate,
+   231→                "APCRDA Rej": r.lvl3RejOnDate,
+   232→                "APCRDA In Prog": r.lvl3ProgressOnDate,
+   233→                "Cumulative Created": r.cumCreated,
+   234→                "Cumulative Approved": r.cumLvl3Appr,
+   235→                "Cumulative Pending": r.cumPending,
+   236→                "Last Activity Date": r.lastActivityDate,
+   237→                "Today's Status": r.todayActivityStatus,
+   238→              }));
+   239→              void exportToExcel(
+   240→                excelRows,
+   241→                `Summary_${selectedDate}`,
+   242→                "Final Output Summary",
+   243→                exportHeaders
+   244→              );
+   245→            }}
+   246→            className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[#8B1E3F] px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-[#7A1A37]"
+   247→          >
+   248→            <Download className="h-3.5 w-3.5" />
+   249→            Export
+   250→          </button>
+   251→        </div>
+   252→      </div>
+   253→
+   254→      {/* Table - internal scroll only, no page scroll */}
+   255→      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+   256→        <div className="min-h-0 flex-1 overflow-auto">
+   257→          <table className="w-full border-collapse text-left text-xs">
+   258→            <thead className="sticky top-0 z-30">
+   259→              {/* Group header row */}
+   260→              <tr className="bg-[#8B1E3F] text-white">
+   261→                <th
+   262→                  rowSpan={2}
+   263→                  className="sticky left-0 z-40 border-r border-white/20 px-2 py-2 text-center align-middle font-semibold"
+   264→                  style={{ backgroundColor: '#8B1E3F' }}
+   265→                >
+   266→                  Project Name
+   267→                </th>
+   268→                <th
+   269→                  rowSpan={2}
+   270→                  className="border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+   271→                >
+   272→                  HOD
+   273→                </th>
+   274→                <th
+   275→                  rowSpan={2}
+   276→                  className="border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+   277→                >
+   278→                  Contractor
+   279→                </th>
+   280→                <th
+   281→                  rowSpan={2}
+   282→                  className="border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+   283→                >
+   284→                  PMC
+   285→                </th>
+   286→                <th className="border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold">
+   287→                  Selected Date
+   288→                </th>
+   289→                <th
+   290→                  colSpan={3}
+   291→                  className="border-l border-r border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold"
+   292→                >
+   293→                  PMC (On Date)
+   294→                </th>
+   295→                <th
+   296→                  colSpan={3}
+   297→                  className="border-l border-r border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold"
+   298→                >
+   299→                  PGMC (On Date)
+   300→                </th>
+   301→                <th
+   302→                  colSpan={3}
+   303→                  className="border-l border-r border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold"
+   304→                >
+   305→                  APCRDA (On Date)
+   306→                </th>
+   307→                <th
+   308→                  colSpan={3}
+   309→                  className="border-l border-r border-b border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center font-semibold"
+   310→                >
+   311→                  Cumulative Status (Till Date)
+   312→                </th>
+   313→                <th
+   314→                  rowSpan={2}
+   315→                  className="border-l border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+   316→                >
+   317→                  Last Activity
+   318→                </th>
+   319→                <th
+   320→                  rowSpan={2}
+   321→                  className="border-l border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+   322→                >
+   323→                  Today&apos;s Status
+   324→                </th>
+   325→              </tr>
+   326→              {/* Sub header row */}
+   327→              <tr className="bg-[#7A1A37] text-white">
+   328→                <th className="border-l border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   329→                  Created
+   330→                </th>
+   331→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   332→                  Appr
+   333→                </th>
+   334→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   335→                  Rej
+   336→                </th>
+   337→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   338→                  In Prog
+   339→                </th>
+   340→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   341→                  Appr
+   342→                </th>
+   343→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   344→                  Rej
+   345→                </th>
+   346→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   347→                  In Prog
+   348→                </th>
+   349→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   350→                  Appr
+   351→                </th>
+   352→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   353→                  Rej
+   354→                </th>
+   355→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   356→                  In Prog
+   357→                </th>
+   358→                <th className="border-l border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   359→                  Created
+   360→                </th>
+   361→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   362→                  Appr
+   363→                </th>
+   364→                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
+   365→                  Pending
+   366→                </th>
+   367→              </tr>
+   368→            </thead>
+   369→            <tbody>
+   370→              {loading ? (
+   371→                Array.from({ length: 8 }).map((_, i) => (
+   372→                  <tr key={i} className="border-b border-slate-100">
+   373→                    {Array.from({ length: 19 }).map((_, j) => (
+   374→                      <td key={j} className="px-2 py-2.5">
+   375→                        <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
+   376→                      </td>
+   377→                    ))}
+   378→                  </tr>
+   379→                ))
+   380→              ) : filtered.length === 0 ? (
+   381→                <tr>
+   382→                  <td
+   383→                    colSpan={19}
+   384→                    className="py-12 text-center text-sm text-slate-400"
+   385→                  >
+   386→                    No projects match your filters.
+   387→                  </td>
+   388→                </tr>
+   389→              ) : (
+   390→                filtered.map((row, idx) => (
+   391→                  <tr
+   392→                    key={row.projectName + idx}
+   393→                    className="border-b border-slate-100 transition hover:bg-[#FDF6EE]/40"
+   394→                  >
+   395→                    <td
+   396→                      className="sticky left-0 z-10 max-w-[220px] truncate border-r border-slate-100 px-2 py-2 font-medium text-slate-700"
+   397→                      style={{ backgroundColor: '#ffffff' }}
+   398→                    >
+   399→                      {row.projectName}
+   400→                    </td>
+   401→                    <td className="border-r border-slate-100 px-2 py-2 text-center text-slate-600">
+   402→                      {row.hod || "-"}
+   403→                    </td>
+   404→                    <td className="border-r border-slate-100 px-2 py-2 text-center text-slate-600">
+   405→                      {row.contractor || "-"}
+   406→                    </td>
+   407→                    <td className="border-r border-slate-100 px-2 py-2 text-center text-slate-600">
+   408→                      {row.pmc || "-"}
+   409→                    </td>
+   410→                    <NumCell value={row.createdOnDate} />
+   411→                    <NumCell value={row.lvl1ApprOnDate} tone="green" />
+   412→                    <NumCell value={row.lvl1RejOnDate} tone="red" />
+   413→                    <NumCell value={row.lvl1ProgressOnDate} tone="blue" />
+   414→                    <NumCell value={row.lvl2ApprOnDate} tone="green" />
+   415→                    <NumCell value={row.lvl2RejOnDate} tone="red" />
+   416→                    <NumCell value={row.lvl2ProgressOnDate} tone="blue" />
+   417→                    <NumCell value={row.lvl3ApprOnDate} tone="green" />
+   418→                    <NumCell value={row.lvl3RejOnDate} tone="red" />
+   419→                    <NumCell value={row.lvl3ProgressOnDate} tone="blue" />
+   420→                    <NumCell value={row.cumCreated} tone="maroon" />
+   421→                    <NumCell value={row.cumLvl3Appr} tone="green" />
+   422→                    <NumCell value={row.cumPending} tone="amber" />
+   423→                    <td className="border-l border-slate-100 px-2 py-2 text-center text-slate-500">
+   424→                      {row.lastActivityDate}
+   425→                    </td>
+   426→                    <td className="border-l border-slate-100 px-2 py-2 text-center">
+   427→                      <StatusPill status={row.todayActivityStatus} />
+   428→                    </td>
+   429→                  </tr>
+   430→                ))
+   431→              )}
+   432→            </tbody>
+   433→            {!loading && filtered.length > 0 && (
+   434→              <tfoot className="sticky bottom-0 z-20">
+   435→                <tr className="font-bold text-[#8B1E3F]">
+   436→                  <td
+   437→                    className="sticky left-0 z-30 border-r border-amber-200 px-2 py-2.5 text-center"
+   438→                    style={{ backgroundColor: '#FDF0DC' }}
+   439→                  >
+   440→                    TOTAL
+   441→                  </td>
+   442→                  <td
+   443→                    colSpan={3}
+   444→                    className="border-r border-amber-200 px-2 py-2.5 text-center"
+   445→                    style={{ backgroundColor: '#FDF0DC' }}
+   446→                  >
+   447→                    -
+   448→                  </td>
+   449→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   450→                    {total?.created_on ?? 0}
+   451→                  </td>
+   452→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   453→                    {total?.l1a ?? 0}
+   454→                  </td>
+   455→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   456→                    {total?.l1r ?? 0}
+   457→                  </td>
+   458→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   459→                    {total?.l1p ?? 0}
+   460→                  </td>
+   461→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   462→                    {total?.l2a ?? 0}
+   463→                  </td>
+   464→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   465→                    {total?.l2r ?? 0}
+   466→                  </td>
+   467→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   468→                    {total?.l2p ?? 0}
+   469→                  </td>
+   470→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   471→                    {total?.l3a ?? 0}
+   472→                  </td>
+   473→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   474→                    {total?.l3r ?? 0}
+   475→                  </td>
+   476→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   477→                    {total?.l3p ?? 0}
+   478→                  </td>
+   479→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   480→                    {total?.cum_created ?? 0}
+   481→                  </td>
+   482→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   483→                    {total?.cum_l3a ?? 0}
+   484→                  </td>
+   485→                  <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   486→                    {total?.cum_pending ?? 0}
+   487→                  </td>
+   488→                  <td colSpan={2} className="px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
+   489→                    -
+   490→                  </td>
+   491→                </tr>
+   492→              </tfoot>
+   493→            )}
+   494→          </table>
+   495→        </div>
+   496→      </div>
+   497→    </div>
+   498→  );
+   499→}
+   500→
+   501→function HeaderFilterSelect({
+   502→  value,
+   503→  onChange,
+   504→  options,
+   505→}: {
+   506→  value: string;
+   507→  onChange: (v: string) => void;
+   508→  options: string[];
+   509→}) {
+   510→  return (
+   511→    <div className="relative w-full max-w-[160px]">
+   512→      <select
+   513→        value={value}
+   514→        onChange={(e) => onChange(e.target.value)}
+   515→        onClick={(e) => e.stopPropagation()}
+   516→        className="h-7 w-full appearance-none rounded border border-white/30 bg-white/95 px-1.5 pr-5 text-[10px] font-medium text-slate-700 outline-none transition focus:ring-2 focus:ring-white/40"
+   517→      >
+   518→        <option value="all">All</option>
+   519→        {options.map((opt) => (
+   520→          <option key={opt} value={opt}>
+   521→            {opt.length > 22 ? opt.slice(0, 22) + "…" : opt}
+   522→          </option>
+   523→        ))}
+   524→      </select>
+   525→      <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-500" />
+   526→    </div>
+   527→  );
+   528→}
+   529→
+   530→function FilterSelect({
+   531→  label,
+   532→  value,
+   533→  onChange,
+   534→  options,
+   535→}: {
+   536→  label: string;
+   537→  value: string;
+   538→  onChange: (v: string) => void;
+   539→  options: string[];
+   540→}) {
+   541→  return (
+   542→    <label className="flex w-full flex-col gap-0.5">
+   543→      <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+   544→        {label}
+   545→      </span>
+   546→      <div className="relative w-full">
+   547→        <select
+   548→          value={value}
+   549→          onChange={(e) => onChange(e.target.value)}
+   550→          className="h-8 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 pl-2 pr-7 text-xs font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+   551→        >
+   552→          <option value="all">All</option>
+   553→          {options.map((opt) => (
+   554→            <option key={opt} value={opt}>
+   555→              {opt.length > 30 ? opt.slice(0, 30) + "…" : opt}
+   556→            </option>
+   557→          ))}
+   558→        </select>
+   559→        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+   560→      </div>
+   561→    </label>
+   562→  );
+   563→}
+   564→
+   565→function NumCell({
+   566→  value,
+   567→  tone = "default",
+   568→}: {
+   569→  value: number;
+   570→  tone?: "default" | "green" | "red" | "amber" | "maroon" | "blue";
+   571→}) {
+   572→  if (!value) {
+   573→    return (
+   574→      <td className="border-r border-slate-100 px-2 py-2 text-center text-slate-300">
+   575→        0
+   576→      </td>
+   577→    );
+   578→  }
+   579→  const toneClasses: Record<string, string> = {
+   580→    default: "text-slate-700",
+   581→    green: "text-emerald-700",
+   582→    red: "text-red-600",
+   583→    amber: "text-amber-600",
+   584→    maroon: "font-semibold text-[#8B1E3F]",
+   585→    blue: "text-blue-600",
+   586→  };
+   587→  return (
+   588→    <td className="border-r border-slate-100 px-2 py-2 text-center">
+   589→      <span className={cn("font-semibold", toneClasses[tone])}>{value}</span>
+   590→    </td>
+   591→  );
+   592→}
+   593→
+   594→function StatusPill({ status }: { status: string }) {
+   595→  const isActive = status === "Active";
+   596→  return (
+   597→    <span
+   598→      className={cn(
+   599→        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+   600→        isActive
+   601→          ? "bg-emerald-100 text-emerald-700"
+   602→          : "bg-slate-100 text-slate-500"
+   603→      )}
+   604→    >
+   605→      <span
+   606→        className={cn(
+   607→          "h-1.5 w-1.5 rounded-full",
+   608→          isActive ? "bg-emerald-500" : "bg-slate-400"
+   609→        )}
+   610→      />
+   611→      {isActive ? "Active" : "No Activity"}
+   612→    </span>
+   613→  );
+   614→}
+   615→
+   616→function KpiCard({
+   617→  label,
+   618→  value,
+   619→  icon,
+   620→  tone,
+   621→}: {
+   622→  label: string;
+   623→  value: number;
+   624→  icon: React.ReactNode;
+   625→  tone: "maroon" | "green" | "amber" | "blue";
+   626→}) {
+   627→  const toneMap: Record<string, { bg: string; text: string; ring: string }> = {
+   628→    maroon: {
+   629→      bg: "bg-[#8B1E3F]/8",
+   630→      text: "text-[#8B1E3F]",
+   631→      ring: "ring-[#8B1E3F]/15",
+   632→    },
+   633→    green: {
+   634→      bg: "bg-emerald-50",
+   635→      text: "text-emerald-700",
+   636→      ring: "ring-emerald-100",
+   637→    },
+   638→    amber: {
+   639→      bg: "bg-amber-50",
+   640→      text: "text-amber-700",
+   641→      ring: "ring-amber-100",
+   642→    },
+   643→    blue: {
+   644→      bg: "bg-blue-50",
+   645→      text: "text-blue-700",
+   646→      ring: "ring-blue-100",
+   647→    },
+   648→  };
+   649→  const t = toneMap[tone];
+   650→  return (
+   651→    <div className="flex h-full items-center gap-2 rounded-lg border border-slate-100 bg-white px-2 py-0.5 shadow-sm" style={{ maxHeight: "38px" }}>
+   652→      <span
+   653→        className={cn(
+   654→          "grid h-5 w-5 shrink-0 place-items-center rounded-md ring-1",
+   655→          t.bg,
+   656→          t.text,
+   657→          t.ring
+   658→        )}
+   659→      >
+   660→        {icon}
+   661→      </span>
+   662→      <div className="min-w-0">
+   663→        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+   664→          {label}
+   665→        </p>
+   666→        <p className={cn("text-base font-bold leading-tight", t.text)}>
+   667→          {value}
+   668→        </p>
+   669→      </div>
+   670→    </div>
+   671→  );
+   672→}
+   673→
