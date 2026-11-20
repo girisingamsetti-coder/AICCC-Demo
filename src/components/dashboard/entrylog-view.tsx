@@ -14,9 +14,25 @@ import {
   ChevronLeft,
   ChevronRight,
   Trash2,
+  Filter,
+  CalendarDays,
+  Hash,
 } from "lucide-react";
 import type { EntryLogRow, Project } from "@/lib/types";
 import { exportToExcel } from "@/lib/export-excel";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetFooter,
+} from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -41,17 +57,23 @@ const FILTERABLE_COLUMNS = [
   "Issues Raised",
 ];
 
+// Human-friendly labels for the filter drawer
+const FILTER_LABELS: Record<string, string> = {
+  "Project Name": "Project Name",
+  Category: "Category",
+  "Sub-Category / Form Title": "Sub-Category / Form Title",
+  "Form ID": "Form ID",
+  "Reporting Month": "Reporting Month",
+  "Created Date": "Created Date",
+  "Action Date": "Action Date",
+  "Action Level": "Action Level",
+  "Action (Approved / Rejected)": "Action (Approved / Rejected)",
+  "Current Level Status": "Current Level Status",
+  "Issues Raised": "Issues Raised",
+};
+
 /**
  * Compute "Current Level Status" from Action Level + Action.
- * - PMC submitted → PMC (waiting at PMC)
- * - PMC approved → PGMC (moved to next level)
- * - PMC rejected → PMC (stays at PMC)
- * - PGMC submitted → PGMC (waiting at PGMC)
- * - PGMC approved → APCRDA (moved to next level)
- * - PGMC rejected → PMC (sent back to PMC)
- * - APCRDA submitted → APCRDA (waiting at APCRDA)
- * - APCRDA approved → APCRDA (final, stays)
- * - APCRDA rejected → PMC (sent back to PMC)
  */
 function getCurrentLevelStatus(
   actionLevel: string,
@@ -81,7 +103,7 @@ function getCurrentLevelStatus(
   return "-";
 }
 
-// Columns displayed in the table (Team Member removed, Approval Work Flow → Current Level Status)
+// Columns displayed in the table
 const DISPLAY_COLUMNS = [
   "S.No",
   "Project Name",
@@ -104,6 +126,11 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
   const [columnFilters, setColumnFilters] = useState<Record<string, string>>(
     {}
   );
+  // Pending filters inside the drawer (applied only on "Apply Filters")
+  const [pendingFilters, setPendingFilters] = useState<Record<string, string>>(
+    {}
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [localEntries, setLocalEntries] = useState<EntryLogRow[]>([]);
   const [deletedServerIdx, setDeletedServerIdx] = useState<Set<number>>(
@@ -112,10 +139,7 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Combine server entries (excluding deleted) + locally added entries,
-  // enriching with the computed "Current Level Status" field.
-  // S.No is re-numbered sequentially (1, 2, 3...) so the newest entry
-  // is always #1 and existing entries shift down.
+  // Combine server entries (excluding deleted) + locally added entries
   const allEntries = useMemo(() => {
     const keptServer = entries
       .map((e, idx) => ({ entry: e, serverIdx: idx }))
@@ -135,14 +159,11 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
     }));
   }, [localEntries, entries, deletedServerIdx]);
 
-  // Delete an entry by its _uid (local entries start with 'l', server with 's')
   function handleDeleteEntry(uid: string) {
     if (uid.startsWith("l")) {
-      // Local entry - remove from localEntries by index
       const localIdx = parseInt(uid.slice(1), 10);
       setLocalEntries((prev) => prev.filter((_, i) => i !== localIdx));
     } else if (uid.startsWith("s")) {
-      // Server entry - mark as deleted
       const serverIdx = parseInt(uid.slice(1), 10);
       setDeletedServerIdx((prev) => {
         const next = new Set(prev);
@@ -175,7 +196,6 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
         e["Category"].toLowerCase().includes(q) ||
         e["Sub-Category / Form Title"].toLowerCase().includes(q) ||
         e["Form ID"].toLowerCase().includes(q);
-      // Per-column filter checks (also covers computed Current Level Status)
       for (const col of FILTERABLE_COLUMNS) {
         const f = columnFilters[col];
         if (f && f !== "all" && e[col] !== f) return false;
@@ -184,10 +204,8 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
     });
   }, [allEntries, query, columnFilters]);
 
-  // Pagination - slice the filtered entries for the current page
   const totalCount = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  // Clamp current page if filters reduced the count
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * pageSize;
   const endIdx = Math.min(startIdx + pageSize, totalCount);
@@ -203,18 +221,46 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
     return { total: allEntries.length, approved, rejected };
   }, [allEntries]);
 
+  // Count active filters for badge
+  const activeFilterCount = Object.values(columnFilters).filter(
+    (v) => v && v !== "all"
+  ).length;
+
   function handleAddEntry(newEntry: EntryLogRow) {
     setLocalEntries((prev) => [newEntry, ...prev]);
     setShowAddForm(false);
-    setCurrentPage(1); // Jump to first page so the new entry is visible
+    setCurrentPage(1);
+  }
+
+  // Open the filters drawer — sync pending with active filters
+  function openFilters() {
+    setPendingFilters({ ...columnFilters });
+    setFiltersOpen(true);
+  }
+
+  function applyFilters() {
+    setColumnFilters({ ...pendingFilters });
+    setFiltersOpen(false);
+    setCurrentPage(1);
+  }
+
+  function clearAllFilters() {
+    setPendingFilters({});
+    setColumnFilters({});
+    setFiltersOpen(false);
+    setCurrentPage(1);
+  }
+
+  function setPendingFilter(col: string, value: string) {
+    setPendingFilters((prev) => ({ ...prev, [col]: value }));
   }
 
   return (
     <div className="flex h-full flex-col gap-4">
-      {/* Stat cards + search + Add New Data + Export in same row - compact height */}
+      {/* Stat cards + search + Filters + Add New Data + Export */}
       <div className="shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
         <div className="flex flex-wrap items-stretch gap-2" style={{ minHeight: "40px" }}>
-          {/* Stat cards - wrapped in flex-1 container to fill available space */}
+          {/* Stat cards */}
           <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
             <MiniStatCard
               label="Total Entries"
@@ -235,7 +281,7 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
               tone="amber"
             />
           </div>
-          {/* Search + Add New Data + Export on the right - stretch to match stat card height */}
+          {/* Search + Filters + Add New Data + Export */}
           <div className="flex shrink-0 flex-wrap items-stretch gap-2">
             {/* Search */}
             <div className="relative w-full sm:w-56">
@@ -247,22 +293,33 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
                 className="h-full w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
               />
             </div>
+            {/* Filters button */}
             <button
-              onClick={() => setShowAddForm((s) => !s)}
+              onClick={openFilters}
               className={cn(
-                "flex h-full items-center gap-1.5 rounded-lg px-3 text-xs font-semibold shadow-sm transition",
-                showAddForm
-                  ? "bg-[#7A1A37] text-white"
+                "relative flex h-full items-center gap-1.5 rounded-lg px-3 text-xs font-semibold shadow-sm transition",
+                activeFilterCount > 0
+                  ? "bg-[#8B1E3F] text-white hover:bg-[#7A1A37]"
                   : "bg-[#8B1E3F] text-white hover:bg-[#7A1A37]"
               )}
             >
-              {showAddForm ? (
-                <X className="h-3.5 w-3.5" />
-              ) : (
-                <Plus className="h-3.5 w-3.5" />
+              <Filter className="h-3.5 w-3.5" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="ml-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[9px] font-bold text-[#8B1E3F]">
+                  {activeFilterCount}
+                </span>
               )}
-              {showAddForm ? "Close Form" : "Add New Data"}
             </button>
+            {/* Add New Data */}
+            <button
+              onClick={() => setShowAddForm(true)}
+              className="flex h-full items-center gap-1.5 rounded-lg bg-[#8B1E3F] px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-[#7A1A37]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add New Data
+            </button>
+            {/* Export */}
             <button
               onClick={() => {
                 const exportHeaders = [
@@ -309,16 +366,6 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
             </button>
           </div>
         </div>
-
-        {/* Add New Data form (activated) */}
-        {showAddForm && (
-          <AddNewEntryForm
-            projects={projects}
-            onSubmit={handleAddEntry}
-            onCancel={() => setShowAddForm(false)}
-            nextSNo="1"
-          />
-        )}
       </div>
 
       {/* Table with internal scroll */}
@@ -327,8 +374,7 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
           <table className="w-full border-collapse text-left text-xs">
             <thead className="sticky top-0 z-30">
               <tr className="bg-[#8B1E3F] text-white">
-                {DISPLAY_COLUMNS.map((col, i) => {
-                  const isFilterable = FILTERABLE_COLUMNS.includes(col);
+                {DISPLAY_COLUMNS.map((col) => {
                   const isLeftAligned =
                     col === "Project Name" ||
                     col === "Sub-Category / Form Title" ||
@@ -337,7 +383,7 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
                     <th
                       key={col}
                       className={cn(
-                        "whitespace-nowrap border-r border-white/20 px-2.5 py-2 text-center font-semibold last:border-r-0",
+                        "whitespace-nowrap border-r border-white/20 px-2.5 py-2.5 text-center font-semibold last:border-r-0",
                         isLeftAligned && "text-left",
                         col === "Project Name" &&
                           "sticky left-0 z-40 bg-[#8B1E3F]"
@@ -348,27 +394,7 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
                           : undefined
                       }
                     >
-                      <div
-                        className={cn(
-                          "flex flex-col gap-1",
-                          isLeftAligned ? "items-start" : "items-center"
-                        )}
-                      >
-                        <span>{col}</span>
-                        {isFilterable && (
-                          <ColumnFilterSelect
-                            column={col}
-                            value={columnFilters[col] || "all"}
-                            onChange={(v) =>
-                              setColumnFilters((prev) => ({
-                                ...prev,
-                                [col]: v,
-                              }))
-                            }
-                            options={uniqueValues[col] || []}
-                          />
-                        )}
-                      </div>
+                      <span>{col}</span>
                     </th>
                   );
                 })}
@@ -479,7 +505,7 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
           </table>
         </div>
 
-        {/* Pagination footer - entries count + page navigation */}
+        {/* Pagination footer */}
         <div className="shrink-0 flex flex-col gap-2 border-t border-slate-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <span className="font-medium">Show:</span>
@@ -508,7 +534,6 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
             </span>
           </div>
 
-          {/* Page navigation */}
           <div className="flex items-center gap-1">
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
@@ -544,43 +569,103 @@ export function EntryLogView({ headers, entries, projects = [], loading }: Props
         </div>
       </div>
 
-      {/* Stat cards removed - keep table data clean */}
+      {/* ===== All Filters Drawer (slide-out from right) ===== */}
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetContent
+          side="right"
+          className="flex w-full flex-col gap-0 border-l border-[#8B1E3F]/15 p-0 sm:max-w-[400px]"
+        >
+          {/* Header */}
+          <SheetHeader className="flex flex-row items-center justify-between border-b border-slate-200 bg-[#FDF6EE] px-4 py-3">
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#8B1E3F] text-white">
+                <Filter className="h-4 w-4" />
+              </span>
+              <SheetTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+                All Filters
+              </SheetTitle>
+            </div>
+          </SheetHeader>
+
+          {/* Body — stacked filter fields */}
+          <div className="flex-1 overflow-y-auto px-4 py-4">
+            <div className="flex flex-col gap-3">
+              {FILTERABLE_COLUMNS.map((col) => (
+                <label key={col} className="flex flex-col gap-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    {FILTER_LABELS[col] || col}
+                  </span>
+                  <div className="relative">
+                    <select
+                      value={pendingFilters[col] || "all"}
+                      onChange={(e) => setPendingFilter(col, e.target.value)}
+                      className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 px-3 pr-8 text-sm font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                    >
+                      <option value="all">All</option>
+                      {(uniqueValues[col] || []).map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt.length > 40 ? opt.slice(0, 40) + "…" : opt}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Footer — Clear All + Apply Filters */}
+          <SheetFooter className="flex-row justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="flex h-9 items-center rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+            >
+              Clear All
+            </button>
+            <button
+              type="button"
+              onClick={applyFilters}
+              className="flex h-9 items-center rounded-lg bg-[#8B1E3F] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#7A1A37]"
+            >
+              Apply Filters
+            </button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+
+      {/* ===== Add New Data Modal Dialog (with background blur) ===== */}
+      <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
+        <DialogContent
+          className="max-h-[90vh] w-[95vw] max-w-[800px] overflow-y-auto border-[#8B1E3F]/15 p-0 backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+        >
+          {/* Blurred overlay is handled by DialogOverlay; we add backdrop-blur on content too for the glass effect */}
+          <DialogHeader className="flex flex-row items-center justify-between border-b border-slate-200 bg-[#FDF6EE] px-5 py-3">
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#8B1E3F] text-white">
+                <Plus className="h-4 w-4" />
+              </span>
+              <DialogTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+                Add New Entry
+              </DialogTitle>
+            </div>
+          </DialogHeader>
+          <div className="px-5 py-4">
+            <AddNewEntryForm
+              projects={projects}
+              onSubmit={handleAddEntry}
+              onCancel={() => setShowAddForm(false)}
+              nextSNo="1"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
 /* ---------------- Sub components ---------------- */
-
-function ColumnFilterSelect({
-  column,
-  value,
-  onChange,
-  options,
-}: {
-  column: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: string[];
-}) {
-  return (
-    <div className="relative w-full max-w-[140px]">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-7 w-full appearance-none rounded border border-white/30 bg-white/95 px-1.5 pr-5 text-[10px] font-medium text-slate-700 outline-none transition focus:ring-2 focus:ring-white/40"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <option value="all">All</option>
-        {options.map((opt) => (
-          <option key={opt} value={opt}>
-            {opt.length > 22 ? opt.slice(0, 22) + "…" : opt}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-500" />
-    </div>
-  );
-}
 
 function LevelBadge({ level }: { level: string }) {
   if (!level) return <span className="text-slate-300">-</span>;
@@ -716,6 +801,22 @@ function MiniStatCard({
 
 /* ---------------- Add New Entry Form ---------------- */
 
+// Reporting month options: current month and previous 11 months
+function buildReportingMonthOptions(): { value: string; label: string }[] {
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  const now = new Date();
+  const opts: { value: string; label: string }[] = [];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const value = `${months[d.getMonth()]} - ${d.getFullYear()}`;
+    opts.push({ value, label: value });
+  }
+  return opts;
+}
+
 function AddNewEntryForm({
   projects,
   onSubmit,
@@ -732,7 +833,6 @@ function AddNewEntryForm({
   ).filter(Boolean);
   const today = new Date().toISOString().slice(0, 10);
 
-  // Sub-categories per category (Social has 4 sub-categories)
   const SUB_CATEGORIES: Record<string, string[]> = {
     Environment: ["Environmental Compliance Monitoring Form"],
     OHS: ["OHS - MONITORING"],
@@ -745,6 +845,12 @@ function AddNewEntryForm({
     "Road Safety": ["Road Safety"],
   };
 
+  const reportingMonthOptions = useMemo(() => buildReportingMonthOptions(), []);
+  const defaultReportingMonth = reportingMonthOptions[0]?.value || "";
+
+  // Form ID state: separate number (1-100) from the displayed "ID-N" string
+  const [formIdNum, setFormIdNum] = useState<string>("");
+
   const [form, setForm] = useState<EntryLogRow>({
     "S.No": nextSNo,
     "Team Member": "",
@@ -752,7 +858,7 @@ function AddNewEntryForm({
     Category: "",
     "Sub-Category / Form Title": "",
     "Form ID": "",
-    "Reporting Month": "",
+    "Reporting Month": defaultReportingMonth,
     "Created Date": today,
     "Action Date": today,
     "Action Level": "Level 1",
@@ -764,6 +870,23 @@ function AddNewEntryForm({
 
   function update<K extends keyof EntryLogRow>(key: K, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  // Form ID: number input → "ID-N" string
+  function handleFormIdChange(raw: string) {
+    // Strip non-digits
+    const digits = raw.replace(/[^0-9]/g, "");
+    if (digits === "") {
+      setFormIdNum("");
+      update("Form ID", "");
+      return;
+    }
+    let n = parseInt(digits, 10);
+    if (isNaN(n)) n = 1;
+    if (n < 1) n = 1;
+    if (n > 100) n = 100;
+    setFormIdNum(String(n));
+    update("Form ID", `ID-${n}`);
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -780,20 +903,9 @@ function AddNewEntryForm({
     "text-[10px] font-semibold uppercase tracking-wide text-slate-500";
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="mt-3 rounded-lg border border-slate-200 bg-slate-50/50 p-4"
-    >
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-[family-name:var(--font-playfair)] text-sm font-bold text-[#8B1E3F]">
-          Add New Entry
-        </h3>
-        <span className="rounded bg-[#8B1E3F]/8 px-2 py-0.5 text-[10px] font-semibold text-[#8B1E3F]">
-          S.No: {nextSNo}
-        </span>
-      </div>
-
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Project Name */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Project Name *</span>
           <select
@@ -811,13 +923,13 @@ function AddNewEntryForm({
           </select>
         </label>
 
+        {/* Category */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Category *</span>
           <select
             value={form["Category"]}
             onChange={(e) => {
               update("Category", e.target.value);
-              // Reset sub-category when category changes
               update("Sub-Category / Form Title", "");
             }}
             className={inputCls}
@@ -831,6 +943,7 @@ function AddNewEntryForm({
           </select>
         </label>
 
+        {/* Sub-Category */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Sub-Category / Form Title</span>
           <select
@@ -854,46 +967,80 @@ function AddNewEntryForm({
           </select>
         </label>
 
+        {/* Form ID — number input with ID- prefix (1 to 100) */}
         <label className="flex flex-col gap-1">
-          <span className={labelCls}>Form ID</span>
-          <input
-            value={form["Form ID"]}
-            onChange={(e) => update("Form ID", e.target.value)}
-            placeholder="e.g. ID-12"
-            className={inputCls}
-          />
+          <span className={labelCls}>Form ID (1 – 100)</span>
+          <div className="relative flex h-9 items-stretch overflow-hidden rounded-lg border border-slate-200 bg-slate-50 transition focus-within:border-[#8B1E3F] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#8B1E3F]/10">
+            <span className="flex items-center gap-1 border-r border-slate-200 bg-[#8B1E3F]/8 px-2.5 text-sm font-bold text-[#8B1E3F]">
+              <Hash className="h-3 w-3" />
+              ID-
+            </span>
+            <input
+              type="number"
+              min="1"
+              max="100"
+              value={formIdNum}
+              onChange={(e) => handleFormIdChange(e.target.value)}
+              placeholder="Enter 1–100"
+              className="w-full bg-transparent px-3 text-sm font-semibold text-slate-700 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
+            {formIdNum && (
+              <span className="flex items-center px-2.5 text-xs font-bold text-[#8B1E3F]">
+                → ID-{formIdNum}
+              </span>
+            )}
+          </div>
         </label>
 
+        {/* Reporting Month — styled design with calendar icon */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Reporting Month</span>
-          <input
-            type="month"
-            value={form["Reporting Month"]}
-            onChange={(e) => update("Reporting Month", e.target.value)}
-            className={inputCls}
-          />
+          <div className="relative">
+            <CalendarDays className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B1E3F]" />
+            <select
+              value={form["Reporting Month"]}
+              onChange={(e) => update("Reporting Month", e.target.value)}
+              className={cn(
+                inputCls,
+                "appearance-none pl-8 pr-8 font-medium text-[#8B1E3F]"
+              )}
+            >
+              <option value="">Select month...</option>
+              {reportingMonthOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          </div>
         </label>
 
+        {/* Created Date */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Created Date</span>
           <input
             type="date"
             value={form["Created Date"]}
+            max={today}
             onChange={(e) => update("Created Date", e.target.value)}
             className={inputCls}
           />
         </label>
 
+        {/* Action Date */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Action Date</span>
           <input
             type="date"
             value={form["Action Date"]}
+            max={today}
             onChange={(e) => update("Action Date", e.target.value)}
             className={inputCls}
           />
         </label>
 
+        {/* Action Level */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Action Level</span>
           <select
@@ -907,6 +1054,7 @@ function AddNewEntryForm({
           </select>
         </label>
 
+        {/* Action */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Action</span>
           <select
@@ -922,6 +1070,7 @@ function AddNewEntryForm({
           </select>
         </label>
 
+        {/* Issues Raised */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Issues Raised</span>
           <input
@@ -933,6 +1082,7 @@ function AddNewEntryForm({
           />
         </label>
 
+        {/* Remarks */}
         <label className="flex flex-col gap-1">
           <span className={labelCls}>Remarks</span>
           <input
@@ -944,7 +1094,8 @@ function AddNewEntryForm({
         </label>
       </div>
 
-      <div className="mt-4 flex items-center justify-end gap-2">
+      {/* Form actions */}
+      <div className="mt-2 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
         <button
           type="button"
           onClick={onCancel}
