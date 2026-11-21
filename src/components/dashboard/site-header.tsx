@@ -1,7 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, UserCircle2, LogOut } from "lucide-react";
+import {
+  ChevronDown,
+  UserCircle2,
+  LogOut,
+  UserPen,
+  KeyRound,
+  X,
+  Check,
+  Info,
+  Clock,
+} from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface Props {
   loggedInUser: string | null;
@@ -11,89 +29,306 @@ interface Props {
 
 export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showUpdateProfile, setShowUpdateProfile] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+
+  function handleLogoutClick() {
+    setDropdownOpen(false);
+    onLogout();
+  }
+
+  function handleUpdateProfileClick() {
+    setDropdownOpen(false);
+    setShowUpdateProfile(true);
+  }
+
+  function handleChangePasswordClick() {
+    setDropdownOpen(false);
+    setShowChangePassword(true);
+  }
 
   return (
-    <header className="relative z-30 h-[64px] w-full border-b border-amber-100/60 bg-[linear-gradient(180deg,#FDF6EE_0%,#FBF0E2_100%)] shadow-sm">
-      {/* Subtle skyline silhouette at bottom */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-6 opacity-20 bg-[linear-gradient(180deg,transparent,rgba(139,30,63,0.15))]"
-      />
+    <>
+      <header className="relative z-30 h-[64px] w-full border-b border-amber-100/60 bg-[linear-gradient(180deg,#FDF6EE_0%,#FBF0E2_100%)] shadow-sm">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-6 opacity-20 bg-[linear-gradient(180deg,transparent,rgba(139,30,63,0.15))]"
+        />
 
-      <div className="relative flex h-full items-center gap-3 px-3 sm:px-4">
-        {/* Emblem */}
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_30%_30%,#E8C76A,#B8860B_70%,#8B6914)] shadow ring-2 ring-[#8B1E3F]/15">
-          <svg
-            viewBox="0 0 24 24"
-            className="h-6 w-6 text-[#3B5323]"
-            fill="currentColor"
-            aria-hidden
-          >
-            <path d="M12 2l2.4 4.8 5.3.8-3.85 3.75.9 5.3L12 19.2 7.25 16.7l.9-5.3L4.3 7.6l5.3-.8z" />
-          </svg>
+        <div className="relative flex h-full items-center gap-3 px-3 sm:px-4">
+          {/* Emblem */}
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_30%_30%,#E8C76A,#B8860B_70%,#8B6914)] shadow ring-2 ring-[#8B1E3F]/15">
+            <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#3B5323]" fill="currentColor" aria-hidden>
+              <path d="M12 2l2.4 4.8 5.3.8-3.85 3.75.9 5.3L12 19.2 7.25 16.7l.9-5.3L4.3 7.6l5.3-.8z" />
+            </svg>
+          </div>
+
+          {/* Title */}
+          <div className="min-w-0 flex-1 leading-tight">
+            <h1 className="truncate font-[family-name:var(--font-playfair)] text-[15px] font-bold tracking-tight text-[#8B1E3F] sm:text-[18px] lg:text-[20px]">
+              Andhra Pradesh Capital Region Development Authority - AICCC
+            </h1>
+            <p className="hidden text-[10px] font-medium tracking-wide text-[#A0522D] sm:block">
+              Amaravati Integrated Command &amp; Control Center
+            </p>
+          </div>
+
+          {/* User area */}
+          <div className="relative shrink-0">
+            {loggedInUser ? (
+              <button
+                onClick={() => setDropdownOpen((o) => !o)}
+                className="flex items-center gap-2 rounded-full border border-[#8B1E3F]/20 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#8B1E3F] shadow-sm transition hover:bg-white"
+              >
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-[#8B1E3F] text-white">
+                  {loggedInUser.charAt(0).toUpperCase()}
+                </span>
+                <span className="hidden sm:inline">{loggedInUser}</span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                onClick={onLogin}
+                className="flex items-center gap-1.5 rounded-lg bg-[#8B1E3F] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#7A1A37]"
+              >
+                <UserCircle2 className="h-4 w-4" />
+                Login
+              </button>
+            )}
+
+            {/* Profile dropdown panel */}
+            {dropdownOpen && loggedInUser && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
+                <div className="absolute right-0 top-full z-50 mt-1 w-72 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+                  {/* User info card */}
+                  <div className="flex items-center gap-3 border-b border-slate-100 bg-[#EFF6FF] p-4">
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#8B1E3F] text-white">
+                      <UserCircle2 className="h-6 w-6" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-slate-800">{loggedInUser}</p>
+                      <p className="truncate text-xs text-slate-500">user1@aiccc.live</p>
+                      <div className="mt-1 flex items-center gap-1">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-semibold text-emerald-700">
+                          <Clock className="h-2.5 w-2.5" />
+                          Last Login: {new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}, {new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Menu rows */}
+                  <div className="p-2">
+                    {/* Update Profile */}
+                    <button
+                      onClick={handleUpdateProfileClick}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-[#FDF6EE]"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-600">
+                        <UserPen className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-700">Update Profile</p>
+                        <p className="text-[10px] text-slate-400">Edit your personal information</p>
+                      </div>
+                    </button>
+
+                    {/* Change Password */}
+                    <button
+                      onClick={handleChangePasswordClick}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-[#FDF6EE]"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-600">
+                        <KeyRound className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-700">Change Password</p>
+                        <p className="text-[10px] text-slate-400">Update your account password</p>
+                      </div>
+                    </button>
+
+                    {/* Logout */}
+                    <button
+                      onClick={handleLogoutClick}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-red-50"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-red-100 text-red-600">
+                        <LogOut className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-red-600">Logout</p>
+                        <p className="text-[10px] text-slate-400">Sign out of your account</p>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
+      </header>
 
-        {/* Title */}
-        <div className="min-w-0 flex-1 leading-tight">
-          <h1
-            className="truncate font-[family-name:var(--font-playfair)] text-[15px] font-bold tracking-tight text-[#8B1E3F] sm:text-[18px] lg:text-[20px]"
-            title="Andhra Pradesh Capital Region Development Authority - AICCC"
-          >
-            Andhra Pradesh Capital Region Development Authority - AICCC
-          </h1>
-          <p className="hidden text-[10px] font-medium tracking-wide text-[#A0522D] sm:block">
-            Amaravati Integrated Command &amp; Control Center
-          </p>
-        </div>
-
-        {/* User area */}
-        <div className="relative shrink-0">
-          {loggedInUser ? (
-            // Logged in — show user chip with dropdown
-            <button
-              onClick={() => setDropdownOpen((o) => !o)}
-              className="flex items-center gap-2 rounded-full border border-[#8B1E3F]/20 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#8B1E3F] shadow-sm transition hover:bg-white"
+      {/* Update Profile Modal */}
+      <Dialog open={showUpdateProfile} onOpenChange={setShowUpdateProfile}>
+        <DialogContent className="max-w-[450px] border-[#8B1E3F]/15 p-0 backdrop-blur-md">
+          <DialogHeader className="flex flex-row items-center justify-between border-b border-slate-200 bg-[#FDF6EE] px-5 py-3">
+            <DialogTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+              Update Profile
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Update your personal information.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="px-5 py-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setShowUpdateProfile(false);
+              }}
+              className="flex flex-col gap-3"
             >
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-[#8B1E3F] text-white">
-                {loggedInUser.charAt(0).toUpperCase()}
-              </span>
-              <span className="hidden sm:inline">{loggedInUser}</span>
-              <ChevronDown className="h-3.5 w-3.5" />
-            </button>
-          ) : (
-            // Not logged in — show Login button
-            <button
-              onClick={onLogin}
-              className="flex items-center gap-1.5 rounded-lg bg-[#8B1E3F] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#7A1A37]"
-            >
-              <UserCircle2 className="h-4 w-4" />
-              Login
-            </button>
-          )}
-
-          {/* Dropdown — only when logged in */}
-          {dropdownOpen && loggedInUser && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setDropdownOpen(false)}
-              />
-              <div className="absolute right-0 top-full z-50 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  First Name <span className="text-red-500">*</span>
+                </span>
+                <input
+                  type="text"
+                  defaultValue="User"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  Last Name <span className="text-red-500">*</span>
+                </span>
+                <input
+                  type="text"
+                  defaultValue="1"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  Mobile Number <span className="text-red-500">*</span>
+                </span>
+                <input
+                  type="tel"
+                  defaultValue="8985814680"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  Email
+                </span>
+                <input
+                  type="email"
+                  defaultValue="user1@aiccc.live"
+                  readOnly
+                  className="h-9 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm text-slate-500 outline-none"
+                />
+                <span className="text-[10px] text-slate-400">Email cannot be modified</span>
+              </label>
+              <div className="mt-2 flex justify-end gap-2 border-t border-slate-100 pt-3">
                 <button
-                  onClick={() => {
-                    onLogout();
-                    setDropdownOpen(false);
-                  }}
-                  className="flex w-full items-center justify-end gap-2 rounded-md px-2 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                  type="button"
+                  onClick={() => setShowUpdateProfile(false)}
+                  className="flex h-9 items-center gap-1.5 rounded-lg bg-red-500 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-red-600"
                 >
-                  Logout
-                  <LogOut className="h-3.5 w-3.5" />
+                  <X className="h-3.5 w-3.5" />
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Update Profile
                 </button>
               </div>
-            </>
-          )}
-        </div>
-      </div>
-    </header>
+            </form>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Change Password Modal */}
+      <Dialog open={showChangePassword} onOpenChange={setShowChangePassword}>
+        <DialogContent className="max-w-[450px] border-[#8B1E3F]/15 p-0 backdrop-blur-md">
+          <DialogHeader className="flex flex-row items-center justify-between border-b border-slate-200 bg-[#FDF6EE] px-5 py-3">
+            <DialogTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+              Change Password
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Change your account password.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="px-5 py-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setShowChangePassword(false);
+              }}
+              className="flex flex-col gap-3"
+            >
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  Old Password <span className="text-red-500">*</span>
+                </span>
+                <input
+                  type="password"
+                  placeholder="Enter current password"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  New Password <span className="text-red-500">*</span>
+                </span>
+                <input
+                  type="password"
+                  placeholder="Enter new password (min. 8 characters)"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                />
+              </label>
+              {/* Password hint */}
+              <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-2.5">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" />
+                <p className="text-[10px] leading-relaxed text-slate-500">
+                  Password must contain uppercase, lowercase, number, and special character (min. 8 characters).
+                </p>
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  Confirm Password <span className="text-red-500">*</span>
+                </span>
+                <input
+                  type="password"
+                  placeholder="Re-enter new password"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                />
+              </label>
+              <div className="mt-2 flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowChangePassword(false)}
+                  className="flex h-9 items-center gap-1.5 rounded-lg bg-red-500 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-red-600"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Update Password
+                </button>
+              </div>
+            </form>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
