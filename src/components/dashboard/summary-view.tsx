@@ -12,6 +12,7 @@ import {
 import type { Project, EntryLogRow, ComputedSummary } from "@/lib/types";
 import { computeSummary } from "@/lib/compute-summary";
 import { exportToExcel } from "@/lib/export-excel";
+import { DateRangePicker } from "@/components/dashboard/date-range-picker";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -168,45 +169,15 @@ export function SummaryView({
               allLabel="All PMCs"
             />
           </div>
-          {/* Date range filter: From Date + To Date + Clear */}
-          <div className="flex items-end gap-1.5">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                From Date
-              </span>
-              <input
-                type="date"
-                value={dateFrom}
-                min={minDate}
-                max={maxDate}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10 [color-scheme:light]"
-              />
-            </div>
-            <span className="pb-1.5 text-xs text-slate-400">to</span>
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                To Date
-              </span>
-              <input
-                type="date"
-                value={dateTo}
-                min={minDate}
-                max={maxDate}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10 [color-scheme:light]"
-              />
-            </div>
-            {(dateFrom || dateTo) && (
-              <button
-                onClick={() => { setDateFrom(""); setDateTo(""); }}
-                className="flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-red-600"
-                title="Clear dates"
-              >
-                Clear
-              </button>
-            )}
-          </div>
+          {/* Date range filter — calendar-based picker with range selection */}
+          <DateRangePicker
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            minDate={minDate}
+            maxDate={maxDate}
+            onFromChange={setDateFrom}
+            onToChange={setDateTo}
+          />
           {/* Export button */}
           <button
             onClick={() => {

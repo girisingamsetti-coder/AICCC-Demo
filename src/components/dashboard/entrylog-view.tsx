@@ -16,6 +16,7 @@ import {
   Trash2,
   Filter,
   CalendarDays,
+  Clock,
   Hash,
   Check,
 } from "lucide-react";
@@ -320,7 +321,10 @@ export function EntryLogView({
     const rejected = allEntries.filter((e) =>
       e["Action (Approved / Rejected)"].toLowerCase().includes("rejected")
     ).length;
-    return { total: allEntries.length, approved, rejected };
+    const submitted = allEntries.filter((e) =>
+      e["Action (Approved / Rejected)"].toLowerCase().includes("submitted")
+    ).length;
+    return { total: allEntries.length, approved, rejected, submitted };
   }, [allEntries]);
 
   // Count active filters for badge
@@ -372,7 +376,7 @@ export function EntryLogView({
       <div className="shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
         <div className="flex flex-wrap items-stretch gap-2" style={{ minHeight: "40px" }}>
           {/* Stat cards */}
-          <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
             <MiniStatCard
               label="Total Entries"
               value={stats.total}
@@ -390,6 +394,12 @@ export function EntryLogView({
               value={stats.rejected}
               icon={<AlertTriangle className="h-4 w-4" />}
               tone="amber"
+            />
+            <MiniStatCard
+              label="Submitted"
+              value={stats.submitted}
+              icon={<Clock className="h-4 w-4" />}
+              tone="blue"
             />
           </div>
           {/* Search + Filters + Add New Data + Export */}
@@ -1074,7 +1084,7 @@ function MiniStatCard({
   label: string;
   value: number;
   icon: React.ReactNode;
-  tone: "maroon" | "green" | "amber";
+  tone: "maroon" | "green" | "amber" | "blue";
 }) {
   const toneMap: Record<string, { bg: string; text: string; ring: string }> = {
     maroon: {
@@ -1091,6 +1101,11 @@ function MiniStatCard({
       bg: "bg-amber-50",
       text: "text-amber-700",
       ring: "ring-amber-100",
+    },
+    blue: {
+      bg: "bg-blue-50",
+      text: "text-blue-700",
+      ring: "ring-blue-100",
     },
   };
   const t = toneMap[tone];

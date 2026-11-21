@@ -2,33 +2,13 @@
 
 import { useState } from "react";
 import { ChevronDown, UserCircle2, LogOut } from "lucide-react";
-import { cn } from "@/lib/utils";
-
-// 15 team members who can log in
-const TEAM_MEMBERS = [
-  "Madhulika",
-  "Srinivas",
-  "Lakshmi",
-  "Pradeep",
-  "Venkatesh",
-  "Anitha",
-  "Ramesh",
-  "Suresh",
-  "Krishna",
-  "Padma",
-  "Nagaraju",
-  "Deepika",
-  "Rajesh",
-  "Saritha",
-  "Gopala",
-];
 
 export function SiteHeader() {
   const [loggedInUser, setLoggedInUser] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
 
-  function handleLogin(name: string) {
-    setLoggedInUser(name);
+  function handleLogin() {
+    setLoggedInUser("Madhulika");
     setLoginOpen(false);
   }
 
@@ -71,10 +51,10 @@ export function SiteHeader() {
           </p>
         </div>
 
-        {/* Login / User dropdown */}
+        {/* Login / User area */}
         <div className="relative shrink-0">
           {loggedInUser ? (
-            // Logged in — show user chip with dropdown
+            // Logged in — show user chip
             <button
               onClick={() => setLoginOpen((o) => !o)}
               className="flex items-center gap-2 rounded-full border border-[#8B1E3F]/20 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#8B1E3F] shadow-sm transition hover:bg-white"
@@ -88,68 +68,31 @@ export function SiteHeader() {
           ) : (
             // Not logged in — show Login button
             <button
-              onClick={() => setLoginOpen((o) => !o)}
+              onClick={handleLogin}
               className="flex items-center gap-1.5 rounded-lg bg-[#8B1E3F] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#7A1A37]"
             >
               <UserCircle2 className="h-4 w-4" />
               Login
-              <ChevronDown className="h-3.5 w-3.5" />
             </button>
           )}
 
-          {/* Dropdown panel */}
-          {loginOpen && (
+          {/* Dropdown panel — only when logged in */}
+          {loginOpen && loggedInUser && (
             <>
               {/* Backdrop to close on outside click */}
               <div
                 className="fixed inset-0 z-40"
                 onClick={() => setLoginOpen(false)}
               />
-              <div className="absolute right-0 top-full z-50 mt-1 w-56 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
-                {loggedInUser && (
-                  <>
-                    <div className="border-b border-slate-100 px-2 pb-2 pt-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        Signed in as
-                      </p>
-                      <p className="text-sm font-bold text-[#8B1E3F]">
-                        {loggedInUser}
-                      </p>
-                    </div>
-                    <button
-                      onClick={handleLogout}
-                      className="mt-1 flex w-full items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Logout
-                    </button>
-                    <div className="mt-1 border-t border-slate-100 pt-1">
-                      <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        Switch User
-                      </p>
-                    </div>
-                  </>
-                )}
-                {/* Team member list */}
-                <div className="max-h-[240px] overflow-y-auto">
-                  {TEAM_MEMBERS.map((name) => (
-                    <button
-                      key={name}
-                      onClick={() => handleLogin(name)}
-                      className={cn(
-                        "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium transition hover:bg-[#FDF6EE]",
-                        loggedInUser === name
-                          ? "bg-[#8B1E3F]/8 text-[#8B1E3F]"
-                          : "text-slate-700"
-                      )}
-                    >
-                      <span className="grid h-5 w-5 place-items-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-600">
-                        {name.charAt(0).toUpperCase()}
-                      </span>
-                      {name}
-                    </button>
-                  ))}
-                </div>
+              {/* Small dropdown with just Logout at the bottom */}
+              <div className="absolute right-0 top-full z-50 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+                <button
+                  onClick={handleLogout}
+                  className="flex w-full items-center justify-end gap-2 rounded-md px-2 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                >
+                  Logout
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
               </div>
             </>
           )}
