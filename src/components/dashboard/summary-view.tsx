@@ -200,9 +200,9 @@ export function SummaryView({
                 "APCRDA Appr": r.lvl3ApprOnDate,
                 "APCRDA Rej": r.lvl3RejOnDate,
                 "APCRDA In Prog": r.lvl3ProgressOnDate,
-                "Cumulative Approved": r.cumLvl3Appr,
-                "Cumulative Rejected": r.cumRejected,
-                "Cumulative Pending": r.cumPending,
+                "Cumulative Approved": r.lvl1ApprOnDate + r.lvl2ApprOnDate + r.lvl3ApprOnDate,
+                "Cumulative Rejected": r.lvl1RejOnDate + r.lvl2RejOnDate + r.lvl3RejOnDate,
+                "Cumulative Pending": r.lvl1ProgressOnDate + r.lvl2ProgressOnDate + r.lvl3ProgressOnDate,
                 "Last Activity Date": r.lastActivityDate,
                 "Today's Status": r.todayActivityStatus,
               }));
@@ -372,9 +372,10 @@ export function SummaryView({
                     <NumCell value={row.lvl3ApprOnDate} tone="green" />
                     <NumCell value={row.lvl3RejOnDate} tone="red" />
                     <NumCell value={row.lvl3ProgressOnDate} tone="blue" />
-                    <NumCell value={row.cumLvl3Appr} tone="green" />
-                    <NumCell value={row.cumRejected} tone="red" />
-                    <NumCell value={row.cumPending} tone="amber" />
+                    {/* Cumulative Status: sum of on-date actions across all 3 levels */}
+                    <NumCell value={row.lvl1ApprOnDate + row.lvl2ApprOnDate + row.lvl3ApprOnDate} tone="green" />
+                    <NumCell value={row.lvl1RejOnDate + row.lvl2RejOnDate + row.lvl3RejOnDate} tone="red" />
+                    <NumCell value={row.lvl1ProgressOnDate + row.lvl2ProgressOnDate + row.lvl3ProgressOnDate} tone="amber" />
                     <td className="border-l border-slate-100 px-2 py-2 text-center text-slate-500">
                       {row.lastActivityDate}
                     </td>
@@ -428,14 +429,15 @@ export function SummaryView({
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
                     {total?.l3p ?? 0}
                   </td>
+                  {/* Cumulative Status: sum of on-date totals across all 3 levels */}
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
-                    {total?.cum_all_appr ?? 0}
+                    {(total?.l1a ?? 0) + (total?.l2a ?? 0) + (total?.l3a ?? 0)}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
-                    {total?.cum_all_rej ?? 0}
+                    {(total?.l1r ?? 0) + (total?.l2r ?? 0) + (total?.l3r ?? 0)}
                   </td>
                   <td className="border-r border-amber-200 px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
-                    {total?.cum_pending ?? 0}
+                    {(total?.l1p ?? 0) + (total?.l2p ?? 0) + (total?.l3p ?? 0)}
                   </td>
                   <td colSpan={2} className="px-2 py-2.5 text-center" style={{ backgroundColor: '#FDF0DC' }}>
                     -
