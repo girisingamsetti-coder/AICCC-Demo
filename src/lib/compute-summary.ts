@@ -167,10 +167,10 @@ export function computeSummary(
           }
         }
 
-        // Track last activity date (only up to the selected date — the
-        // summary shows the state "as of" the selected date, so future
-        // activities should not appear)
-        if (actionD && selectedDate && actionD.getTime() <= selectedDate.getTime()) {
+        // Track last activity date — the ACTUAL latest activity for this
+        // project, regardless of the selected date. This shows when the
+        // most recent action happened, even if it's after the selected date.
+        if (actionD) {
           if (!lastActivityDate || actionD.getTime() > lastActivityDate.getTime()) {
             lastActivityDate = actionD;
           }
