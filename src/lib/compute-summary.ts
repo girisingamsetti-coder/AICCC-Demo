@@ -67,28 +67,25 @@ function entryDate(e: EntryLogRow): string {
 }
 
 /**
- * Compute the Final Output Summary for a given selected date.
+ * Compute the Final Output Summary for a given date range.
  *
- * The summary uses a **per-form state machine** that tracks each form's
- * lifecycle across days:
+ * When both dateFrom and dateTo are provided:
+ *  - "On Date" columns show activities within the range [dateFrom, dateTo]
+ *  - Cumulative KPI cards show totals within the range
  *
- * 1. When a form is submitted to PMC, it shows as PMC "In Progress" on that day.
- * 2. If PMC approves on that day, it shows as PMC "Approved".
- * 3. The NEXT day, the form automatically shows as PGMC "In Progress" (no
- *    explicit PGMC Submit entry needed).
- * 4. If PGMC approves, PGMC "Approved" on that day; next day APCRDA "In Progress".
- * 5. If rejected at any level, "Rejected" on that day; next day back to PMC "In Progress".
- *
- * Forms are grouped by Project Name + Form ID. Each group represents one
- * form's action history. The state is computed by walking through actions
- * in chronological order.
+ * When no dates are selected (both empty):
+ *  - All counts are 0 (no activity to show)
  */
 export function computeSummary(
   projects: Project[],
   entries: EntryLogRow[],
-  selectedDateStr: string
+  dateFrom: string,
+  dateTo: string
 ): ComputedSummary {
-  const selectedDate = parseDate(selectedDateStr);
+  const fromDate = parseDate(dateFrom);
+  const toDate = parseDate(dateTo);
+  // If no dates selected, everything is 0
+  const hasDateRange = !!(dateFrom && dateTo);
 
   const totals: SummaryTotal = {
     created_on: 0,
@@ -143,22 +140,27 @@ export function computeSummary(
         return actionPriority(a["Action (Approved / Rejected)"]) - actionPriority(b["Action (Approved / Rejected)"]);
       });
 
-      // ---- Cumulative created (unique form, based on Created Date) ----
+      // ---- Cumulative created (unique form, based on Created Date within range) ----
       const createdD = parseDate(sorted[0]?.["Created Date"] || "");
-      if (createdD && selectedDate && createdD.getTime() <= selectedDate.getTime()) {
+      if (hasDateRange && createdD && fromDate && toDate &&
+          createdD.getTime() >= fromDate.getTime() &&
+          createdD.getTime() <= toDate.getTime()) {
         cumCreated += 1;
       }
-      if (createdD && selectedDate && sameDay(createdD, selectedDate)) {
+      if (hasDateRange && createdD && fromDate && toDate &&
+          sameDay(createdD, fromDate)) {
         createdOn += 1;
       }
 
-      // ---- Cumulative approved / rejected (any level, Action Date <= selected) ----
+      // ---- Cumulative approved / rejected (any level, within date range) ----
       for (const e of sorted) {
         const actionD = parseDate(e["Action Date"] || "");
         const action = e["Action (Approved / Rejected)"] || "";
         const level = e["Action Level"] || "";
 
-        if (actionD && selectedDate && actionD.getTime() <= selectedDate.getTime()) {
+        if (hasDateRange && actionD && fromDate && toDate &&
+            actionD.getTime() >= fromDate.getTime() &&
+            actionD.getTime() <= toDate.getTime()) {
           if (action === "Approved") {
             cumAllAppr += 1;
             if (level === "Level 3") cumL3Only += 1;
@@ -168,8 +170,7 @@ export function computeSummary(
         }
 
         // Track last activity date — the ACTUAL latest activity for this
-        // project, regardless of the selected date. This shows when the
-        // most recent action happened, even if it's after the selected date.
+        // project, regardless of the selected date range.
         if (actionD) {
           if (!lastActivityDate || actionD.getTime() > lastActivityDate.getTime()) {
             lastActivityDate = actionD;
@@ -177,28 +178,32 @@ export function computeSummary(
         }
       }
 
-      // ---- Process events ON the selected date ----
-      // Only count activities that actually happened on the selected date.
-      // No state machine — if nothing happened on this date, all "On Date"
-      // counts stay 0.
-      const onDate = sorted.filter((e) => entryDate(e) === selectedDateStr);
-      for (const e of onDate) {
-        const level = e["Action Level"] || "";
-        const action = e["Action (Approved / Rejected)"] || "";
-        const act = action.toLowerCase();
+      // ---- Process events within the date range ----
+      // Only count activities that happened within [dateFrom, dateTo].
+      if (hasDateRange) {
+        const inRange = sorted.filter((e) => {
+          const d = entryDate(e);
+          if (!d) return false;
+          return d >= dateFrom && d <= dateTo;
+        });
+        for (const e of inRange) {
+          const level = e["Action Level"] || "";
+          const action = e["Action (Approved / Rejected)"] || "";
+          const act = action.toLowerCase();
 
-        if (act.includes("submitted")) {
-          if (level === "Level 1") l1p += 1;
-          else if (level === "Level 2") l2p += 1;
-          else if (level === "Level 3") l3p += 1;
-        } else if (act === "approved") {
-          if (level === "Level 1") l1a += 1;
-          else if (level === "Level 2") l2a += 1;
-          else if (level === "Level 3") l3a += 1;
-        } else if (act === "rejected") {
-          if (level === "Level 1") l1r += 1;
-          else if (level === "Level 2") l2r += 1;
-          else if (level === "Level 3") l3r += 1;
+          if (act.includes("submitted")) {
+            if (level === "Level 1") l1p += 1;
+            else if (level === "Level 2") l2p += 1;
+            else if (level === "Level 3") l3p += 1;
+          } else if (act === "approved") {
+            if (level === "Level 1") l1a += 1;
+            else if (level === "Level 2") l2a += 1;
+            else if (level === "Level 3") l3a += 1;
+          } else if (act === "rejected") {
+            if (level === "Level 1") l1r += 1;
+            else if (level === "Level 2") l2r += 1;
+            else if (level === "Level 3") l3r += 1;
+          }
         }
       }
     }

@@ -19,9 +19,10 @@ export default function Home() {
   const [deletedServerIdx, setDeletedServerIdx] = useState<Set<number>>(
     new Set()
   );
-  // Lifted UI state — date filter (Summary) and pagination (Entry Log)
+  // Lifted UI state — date range filter (Summary) and pagination (Entry Log)
   // persist across tab switches instead of resetting on remount.
-  const [summaryDate, setSummaryDate] = useState("");
+  const [summaryDateFrom, setSummaryDateFrom] = useState("");
+  const [summaryDateTo, setSummaryDateTo] = useState("");
   const [entryLogPage, setEntryLogPage] = useState(1);
   const [entryLogPageSize, setEntryLogPageSize] = useState(10);
 
@@ -121,8 +122,10 @@ export default function Home() {
                 minDate={effectiveDateRange.min || data.minDate}
                 maxDate={effectiveDateRange.max || data.maxDate}
                 loading={loading}
-                selectedDate={summaryDate || todayStr}
-                onDateChange={setSummaryDate}
+                dateFrom={summaryDateFrom}
+                dateTo={summaryDateTo}
+                onDateFromChange={setSummaryDateFrom}
+                onDateToChange={setSummaryDateTo}
               />
             ) : (
               <SummaryView

@@ -12,7 +12,6 @@ import {
 import type { Project, EntryLogRow, ComputedSummary } from "@/lib/types";
 import { computeSummary } from "@/lib/compute-summary";
 import { exportToExcel } from "@/lib/export-excel";
-import { DateFilterPopover } from "@/components/dashboard/date-filter-popover";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -22,8 +21,10 @@ interface Props {
   minDate: string;
   maxDate: string;
   loading: boolean;
-  selectedDate?: string;
-  onDateChange?: (date: string) => void;
+  dateFrom?: string;
+  dateTo?: string;
+  onDateFromChange?: (date: string) => void;
+  onDateToChange?: (date: string) => void;
 }
 
 export function SummaryView({
@@ -33,27 +34,34 @@ export function SummaryView({
   minDate,
   maxDate,
   loading,
-  selectedDate: controlledDate,
-  onDateChange,
+  dateFrom: controlledFrom,
+  dateTo: controlledTo,
+  onDateFromChange,
+  onDateToChange,
 }: Props) {
-  // Use controlled date (from parent) if provided, otherwise internal state
-  const [internalDate, setInternalDate] = useState(defaultDate);
-  const selectedDate = controlledDate ?? internalDate;
-  const setSelectedDate = (d: string) => {
-    if (onDateChange) onDateChange(d);
-    else setInternalDate(d);
+  // Controlled date range (from parent) or internal fallback
+  const [internalFrom, setInternalFrom] = useState("");
+  const [internalTo, setInternalTo] = useState("");
+  const dateFrom = controlledFrom ?? internalFrom;
+  const dateTo = controlledTo ?? internalTo;
+  const setDateFrom = (d: string) => {
+    if (onDateFromChange) onDateFromChange(d);
+    else setInternalFrom(d);
+  };
+  const setDateTo = (d: string) => {
+    if (onDateToChange) onDateToChange(d);
+    else setInternalTo(d);
   };
   const [projectFilter, setProjectFilter] = useState("all");
   const [contractorFilter, setContractorFilter] = useState("all");
   const [pmcFilter, setPmcFilter] = useState("all");
   const [query, setQuery] = useState("");
 
-
-  // Compute summary for the selected date
+  // Compute summary for the selected date range
   const computed: ComputedSummary | null = useMemo(() => {
     if (!projects.length) return null;
-    return computeSummary(projects, entries, selectedDate);
-  }, [projects, entries, selectedDate]);
+    return computeSummary(projects, entries, dateFrom, dateTo);
+  }, [projects, entries, dateFrom, dateTo]);
 
   // Build unique filter option lists
   const projectOptions = useMemo(
@@ -160,14 +168,45 @@ export function SummaryView({
               allLabel="All PMCs"
             />
           </div>
-          {/* Date filter - popover style with presets + calendar */}
-          <DateFilterPopover
-            selectedDate={selectedDate}
-            defaultDate={defaultDate}
-            minDate={minDate}
-            maxDate={maxDate}
-            onChange={(d) => setSelectedDate(d)}
-          />
+          {/* Date range filter: From Date + To Date + Clear */}
+          <div className="flex items-end gap-1.5">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                From Date
+              </span>
+              <input
+                type="date"
+                value={dateFrom}
+                min={minDate}
+                max={maxDate}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10 [color-scheme:light]"
+              />
+            </div>
+            <span className="pb-1.5 text-xs text-slate-400">to</span>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                To Date
+              </span>
+              <input
+                type="date"
+                value={dateTo}
+                min={minDate}
+                max={maxDate}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10 [color-scheme:light]"
+              />
+            </div>
+            {(dateFrom || dateTo) && (
+              <button
+                onClick={() => { setDateFrom(""); setDateTo(""); }}
+                className="flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-red-600"
+                title="Clear dates"
+              >
+                Clear
+              </button>
+            )}
+          </div>
           {/* Export button */}
           <button
             onClick={() => {
