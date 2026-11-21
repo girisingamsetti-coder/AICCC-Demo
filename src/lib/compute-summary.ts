@@ -177,44 +177,29 @@ export function computeSummary(
         }
       }
 
-      // ---- Determine form state at the START of the selected date ----
-      // Process all entries with date < selectedDateStr
-      let state: FormState = "not_started";
-      const beforeDate = sorted.filter((e) => entryDate(e) < selectedDateStr);
-      for (const e of beforeDate) {
-        state = applyAction(state, e["Action Level"] || "", e["Action (Approved / Rejected)"] || "");
-      }
-
       // ---- Process events ON the selected date ----
+      // Only count activities that actually happened on the selected date.
+      // No state machine — if nothing happened on this date, all "On Date"
+      // counts stay 0.
       const onDate = sorted.filter((e) => entryDate(e) === selectedDateStr);
+      for (const e of onDate) {
+        const level = e["Action Level"] || "";
+        const action = e["Action (Approved / Rejected)"] || "";
+        const act = action.toLowerCase();
 
-      if (onDate.length > 0) {
-        // Events happened on this date — count them
-        for (const e of onDate) {
-          const level = e["Action Level"] || "";
-          const action = e["Action (Approved / Rejected)"] || "";
-          const act = action.toLowerCase();
-
-          if (act.includes("submitted")) {
-            if (level === "Level 1") l1p += 1;
-            else if (level === "Level 2") l2p += 1;
-            else if (level === "Level 3") l3p += 1;
-          } else if (act === "approved") {
-            if (level === "Level 1") l1a += 1;
-            else if (level === "Level 2") l2a += 1;
-            else if (level === "Level 3") l3a += 1;
-          } else if (act === "rejected") {
-            if (level === "Level 1") l1r += 1;
-            else if (level === "Level 2") l2r += 1;
-            else if (level === "Level 3") l3r += 1;
-          }
+        if (act.includes("submitted")) {
+          if (level === "Level 1") l1p += 1;
+          else if (level === "Level 2") l2p += 1;
+          else if (level === "Level 3") l3p += 1;
+        } else if (act === "approved") {
+          if (level === "Level 1") l1a += 1;
+          else if (level === "Level 2") l2a += 1;
+          else if (level === "Level 3") l3a += 1;
+        } else if (act === "rejected") {
+          if (level === "Level 1") l1r += 1;
+          else if (level === "Level 2") l2r += 1;
+          else if (level === "Level 3") l3r += 1;
         }
-      } else {
-        // No events on this date — the form is "In Progress" at its
-        // current level (if any) on the selected date.
-        if (state === "at_pmc") l1p += 1;
-        else if (state === "at_pgmc") l2p += 1;
-        else if (state === "at_apcrda") l3p += 1;
       }
     }
 
