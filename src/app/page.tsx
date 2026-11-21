@@ -24,7 +24,7 @@ export default function Home() {
   const [summaryDateFrom, setSummaryDateFrom] = useState("");
   const [summaryDateTo, setSummaryDateTo] = useState("");
   const [entryLogPage, setEntryLogPage] = useState(1);
-  const [entryLogPageSize, setEntryLogPageSize] = useState(10);
+  const [entryLogPageSize, setEntryLogPageSize] = useState(20);
 
   useEffect(() => {
     let mounted = true;

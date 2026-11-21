@@ -176,7 +176,7 @@ export function EntryLogView({
   const [showAddForm, setShowAddForm] = useState(false);
   // Controlled pagination (from parent) or internal fallback
   const [internalPage, setInternalPage] = useState(1);
-  const [internalPageSize, setInternalPageSize] = useState(10);
+  const [internalPageSize, setInternalPageSize] = useState(20);
   const currentPage = controlledPage ?? internalPage;
   const setCurrentPage = (p: number) => {
     if (onPageChange) onPageChange(p);
@@ -638,7 +638,7 @@ export function EntryLogView({
               }}
               className="h-7 rounded border border-slate-200 bg-white px-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#8B1E3F] focus:ring-1 focus:ring-[#8B1E3F]/20"
             >
-              {[10, 25, 50, 100].map((n) => (
+              {[10, 20, 25, 50, 100].map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
