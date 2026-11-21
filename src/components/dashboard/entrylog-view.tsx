@@ -47,6 +47,11 @@ interface Props {
   setLocalEntries: React.Dispatch<React.SetStateAction<EntryLogRow[]>>;
   deletedServerIdx: Set<number>;
   setDeletedServerIdx: React.Dispatch<React.SetStateAction<Set<number>>>;
+  // Lifted pagination state (persisted across tab switches)
+  currentPage?: number;
+  onPageChange?: (page: number) => void;
+  pageSize?: number;
+  onPageSizeChange?: (size: number) => void;
 }
 
 // Columns that should have filter dropdowns (all except Remarks)
@@ -153,6 +158,10 @@ export function EntryLogView({
   setLocalEntries,
   deletedServerIdx,
   setDeletedServerIdx,
+  currentPage: controlledPage,
+  onPageChange,
+  pageSize: controlledPageSize,
+  onPageSizeChange,
 }: Props) {
   const [query, setQuery] = useState("");
   const [columnFilters, setColumnFilters] = useState<Record<string, string>>(
@@ -164,8 +173,19 @@ export function EntryLogView({
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  // Controlled pagination (from parent) or internal fallback
+  const [internalPage, setInternalPage] = useState(1);
+  const [internalPageSize, setInternalPageSize] = useState(10);
+  const currentPage = controlledPage ?? internalPage;
+  const setCurrentPage = (p: number) => {
+    if (onPageChange) onPageChange(p);
+    else setInternalPage(p);
+  };
+  const pageSize = controlledPageSize ?? internalPageSize;
+  const setPageSize = (s: number) => {
+    if (onPageSizeChange) onPageSizeChange(s);
+    else setInternalPageSize(s);
+  };
 
   // Combine server entries (excluding deleted) + locally added entries
   const allEntries = useMemo(() => {

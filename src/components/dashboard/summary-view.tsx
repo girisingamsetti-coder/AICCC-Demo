@@ -4,11 +4,10 @@ import { useMemo, useState } from "react";
 import {
   Download,
   Search,
-  TrendingUp,
   CheckCircle2,
   Clock,
-  FileText,
   ChevronDown,
+  AlertTriangle,
 } from "lucide-react";
 import type { Project, EntryLogRow, ComputedSummary } from "@/lib/types";
 import { computeSummary } from "@/lib/compute-summary";
@@ -23,6 +22,8 @@ interface Props {
   minDate: string;
   maxDate: string;
   loading: boolean;
+  selectedDate?: string;
+  onDateChange?: (date: string) => void;
 }
 
 export function SummaryView({
@@ -32,8 +33,16 @@ export function SummaryView({
   minDate,
   maxDate,
   loading,
+  selectedDate: controlledDate,
+  onDateChange,
 }: Props) {
-  const [selectedDate, setSelectedDate] = useState(defaultDate);
+  // Use controlled date (from parent) if provided, otherwise internal state
+  const [internalDate, setInternalDate] = useState(defaultDate);
+  const selectedDate = controlledDate ?? internalDate;
+  const setSelectedDate = (d: string) => {
+    if (onDateChange) onDateChange(d);
+    else setInternalDate(d);
+  };
   const [projectFilter, setProjectFilter] = useState("all");
   const [contractorFilter, setContractorFilter] = useState("all");
   const [pmcFilter, setPmcFilter] = useState("all");
@@ -82,32 +91,26 @@ export function SummaryView({
 
   return (
     <div className="flex h-full flex-col gap-4">
-      {/* Row 1: KPI cards (fills full width) */}
+      {/* Row 1: KPI cards — 3 cards spanning full width edge-to-edge */}
       <div className="shrink-0 rounded-xl border border-amber-100 bg-white p-1.5 shadow-sm">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" style={{ minHeight: "40px" }}>
+        <div className="grid grid-cols-3 gap-2" style={{ minHeight: "40px" }}>
           <KpiCard
-            label="Cumulative Created"
-            value={total?.cum_created ?? 0}
-            icon={<FileText className="h-4 w-4" />}
-            tone="maroon"
-          />
-          <KpiCard
-            label="APCRDA Approved"
-            value={total?.cum_l3a ?? 0}
+            label="Cumulative Approved"
+            value={total?.cum_all_appr ?? 0}
             icon={<CheckCircle2 className="h-4 w-4" />}
             tone="green"
+          />
+          <KpiCard
+            label="Cumulative Rejected"
+            value={total?.cum_all_rej ?? 0}
+            icon={<AlertTriangle className="h-4 w-4" />}
+            tone="red"
           />
           <KpiCard
             label="Cumulative Pending"
             value={total?.cum_pending ?? 0}
             icon={<Clock className="h-4 w-4" />}
             tone="amber"
-          />
-          <KpiCard
-            label="Created (On Date)"
-            value={total?.created_on ?? 0}
-            icon={<TrendingUp className="h-4 w-4" />}
-            tone="blue"
           />
         </div>
       </div>
@@ -578,7 +581,7 @@ function KpiCard({
   label: string;
   value: number;
   icon: React.ReactNode;
-  tone: "maroon" | "green" | "amber" | "blue";
+  tone: "maroon" | "green" | "amber" | "blue" | "red";
 }) {
   const toneMap: Record<string, { bg: string; text: string; ring: string }> = {
     maroon: {
@@ -600,6 +603,11 @@ function KpiCard({
       bg: "bg-blue-50",
       text: "text-blue-700",
       ring: "ring-blue-100",
+    },
+    red: {
+      bg: "bg-red-50",
+      text: "text-red-700",
+      ring: "ring-red-100",
     },
   };
   const t = toneMap[tone];
