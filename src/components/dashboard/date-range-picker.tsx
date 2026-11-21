@@ -15,7 +15,7 @@ function safeParse(s: string): Date | undefined {
 }
 
 function triggerLabel(from: string, to: string): string {
-  if (!from && !to) return "Select Date Range";
+  if (!from && !to) return "Select Date";
   if (from && to) {
     const f = safeParse(from);
     const t = safeParse(to);
@@ -28,7 +28,7 @@ function triggerLabel(from: string, to: string): string {
     const f = safeParse(from);
     if (f) return `${format(f, "dd MMM yyyy")} - ...`;
   }
-  return "Select Date Range";
+  return "Select Date";
 }
 
 type Preset = "overall" | "today" | "yesterday" | "last7" | "last30" | "custom";
@@ -222,6 +222,10 @@ export function DateRangePicker({
                   disabled={(date) => {
                     if (minD && date < minD) return true;
                     if (maxD && date > maxD) return true;
+                    // Disable future dates (after today)
+                    const today = new Date();
+                    today.setHours(23, 59, 59, 999);
+                    if (date > today) return true;
                     return false;
                   }}
                 />

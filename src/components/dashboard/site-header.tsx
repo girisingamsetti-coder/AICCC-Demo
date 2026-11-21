@@ -3,19 +3,14 @@
 import { useState } from "react";
 import { ChevronDown, UserCircle2, LogOut } from "lucide-react";
 
-export function SiteHeader() {
-  const [loggedInUser, setLoggedInUser] = useState<string | null>(null);
-  const [loginOpen, setLoginOpen] = useState(false);
+interface Props {
+  loggedInUser: string | null;
+  onLogin: () => void;
+  onLogout: () => void;
+}
 
-  function handleLogin() {
-    setLoggedInUser("Madhulika");
-    setLoginOpen(false);
-  }
-
-  function handleLogout() {
-    setLoggedInUser(null);
-    setLoginOpen(false);
-  }
+export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
+  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   return (
     <header className="relative z-30 h-[64px] w-full border-b border-amber-100/60 bg-[linear-gradient(180deg,#FDF6EE_0%,#FBF0E2_100%)] shadow-sm">
@@ -51,12 +46,12 @@ export function SiteHeader() {
           </p>
         </div>
 
-        {/* Login / User area */}
+        {/* User area */}
         <div className="relative shrink-0">
           {loggedInUser ? (
-            // Logged in — show user chip
+            // Logged in — show user chip with dropdown
             <button
-              onClick={() => setLoginOpen((o) => !o)}
+              onClick={() => setDropdownOpen((o) => !o)}
               className="flex items-center gap-2 rounded-full border border-[#8B1E3F]/20 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#8B1E3F] shadow-sm transition hover:bg-white"
             >
               <span className="grid h-6 w-6 place-items-center rounded-full bg-[#8B1E3F] text-white">
@@ -68,7 +63,7 @@ export function SiteHeader() {
           ) : (
             // Not logged in — show Login button
             <button
-              onClick={handleLogin}
+              onClick={onLogin}
               className="flex items-center gap-1.5 rounded-lg bg-[#8B1E3F] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#7A1A37]"
             >
               <UserCircle2 className="h-4 w-4" />
@@ -76,18 +71,19 @@ export function SiteHeader() {
             </button>
           )}
 
-          {/* Dropdown panel — only when logged in */}
-          {loginOpen && loggedInUser && (
+          {/* Dropdown — only when logged in */}
+          {dropdownOpen && loggedInUser && (
             <>
-              {/* Backdrop to close on outside click */}
               <div
                 className="fixed inset-0 z-40"
-                onClick={() => setLoginOpen(false)}
+                onClick={() => setDropdownOpen(false)}
               />
-              {/* Small dropdown with just Logout at the bottom */}
               <div className="absolute right-0 top-full z-50 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
                 <button
-                  onClick={handleLogout}
+                  onClick={() => {
+                    onLogout();
+                    setDropdownOpen(false);
+                  }}
                   className="flex w-full items-center justify-end gap-2 rounded-md px-2 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
                 >
                   Logout

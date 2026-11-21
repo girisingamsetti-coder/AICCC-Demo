@@ -6,6 +6,7 @@ import { ModuleTabs, type MenuKey } from "@/components/dashboard/module-tabs";
 import { EmptyView } from "@/components/dashboard/empty-view";
 import { SummaryView } from "@/components/dashboard/summary-view";
 import { EntryLogView } from "@/components/dashboard/entrylog-view";
+import { LoginScreen } from "@/components/dashboard/login-screen";
 import type { ExcelData, EntryLogRow } from "@/lib/types";
 
 export default function Home() {
@@ -13,6 +14,8 @@ export default function Home() {
   const [data, setData] = useState<ExcelData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Login state — when null, show login screen; when set, show app
+  const [loggedInUser, setLoggedInUser] = useState<string | null>(null);
   // Lifted state — persists across tab switches so locally-added entries
   // and deletions are not lost when the user navigates to Summary and back.
   const [localEntries, setLocalEntries] = useState<EntryLogRow[]>([]);
@@ -78,11 +81,22 @@ export default function Home() {
   // are immediately visible in the Summary without manual date changes.
   const todayStr = new Date().toISOString().slice(0, 10);
 
+  // Show login screen when not logged in
+  if (!loggedInUser) {
+    return (
+      <LoginScreen onLogin={() => setLoggedInUser("User 1")} />
+    );
+  }
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#F7F8FA]">
       {/* Header */}
       <div className="shrink-0">
-        <SiteHeader />
+        <SiteHeader
+          loggedInUser={loggedInUser}
+          onLogin={() => setLoggedInUser("User 1")}
+          onLogout={() => setLoggedInUser(null)}
+        />
       </div>
 
       {/* Horizontal module tabs */}
