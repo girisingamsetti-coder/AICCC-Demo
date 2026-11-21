@@ -237,7 +237,7 @@ export function computeSummary(
       cumRejected: cumAllRej,
       cumPending,
       lastActivityDate: lastActivityDate
-        ? lastActivityDate.toISOString().slice(0, 10)
+        ? `${lastActivityDate.getFullYear()}-${String(lastActivityDate.getMonth() + 1).padStart(2, "0")}-${String(lastActivityDate.getDate()).padStart(2, "0")}`
         : "-",
       todayActivityStatus: isActive ? "Active" : "No Activity",
     };
