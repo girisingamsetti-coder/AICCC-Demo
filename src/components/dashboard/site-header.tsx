@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   ChevronDown,
   UserCircle2,
@@ -31,6 +32,16 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [showUpdateProfile, setShowUpdateProfile] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  // Calculate dropdown position from the button's bounding rect
+  useEffect(() => {
+    if (dropdownOpen && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setDropdownPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+    }
+  }, [dropdownOpen]);
 
   function handleLogoutClick() {
     setDropdownOpen(false);
@@ -77,6 +88,7 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
           <div className="relative shrink-0">
             {loggedInUser ? (
               <button
+                ref={btnRef}
                 onClick={() => setDropdownOpen((o) => !o)}
                 className="flex items-center gap-2 rounded-full border border-[#8B1E3F]/20 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#8B1E3F] shadow-sm transition hover:bg-white"
               >
@@ -96,75 +108,87 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
               </button>
             )}
 
-            {/* Profile dropdown panel */}
-            {dropdownOpen && loggedInUser && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
-                <div className="absolute right-0 top-full z-[60] mt-1 w-72 rounded-xl border-2 border-[#8B1E3F]/15 bg-white shadow-2xl overflow-hidden">
-                  {/* User info card */}
-                  <div className="flex items-center gap-3 border-b border-slate-100 bg-[#EFF6FF] p-4">
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#8B1E3F] text-white">
-                      <UserCircle2 className="h-6 w-6" />
+            {/* Profile dropdown — rendered via Portal at body level so it
+                floats above ALL content (not trapped in header's stacking
+                context) */}
+            {dropdownOpen && loggedInUser && typeof document !== "undefined" &&
+              createPortal(
+                <>
+                  {/* Backdrop */}
+                  <div
+                    className="fixed inset-0 z-[9998]"
+                    onClick={() => setDropdownOpen(false)}
+                  />
+                  {/* Dropdown panel positioned relative to the button */}
+                  <div
+                    className="fixed z-[9999] w-72 rounded-xl border-2 border-[#8B1E3F]/15 bg-white shadow-2xl overflow-hidden"
+                    style={{ top: `${dropdownPos.top}px`, right: `${dropdownPos.right}px` }}
+                  >
+                    {/* User info card */}
+                    <div className="flex items-center gap-3 border-b border-slate-100 bg-[#EFF6FF] p-4">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#8B1E3F] text-white">
+                        <UserCircle2 className="h-6 w-6" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-slate-800">{loggedInUser}</p>
+                        <p className="truncate text-xs text-slate-500">user1@aiccc.live</p>
+                        <div className="mt-1 flex items-center gap-1">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-semibold text-emerald-700">
+                            <Clock className="h-2.5 w-2.5" />
+                            Last Login: {new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}, {new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-slate-800">{loggedInUser}</p>
-                      <p className="truncate text-xs text-slate-500">user1@aiccc.live</p>
-                      <div className="mt-1 flex items-center gap-1">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-semibold text-emerald-700">
-                          <Clock className="h-2.5 w-2.5" />
-                          Last Login: {new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}, {new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+
+                    {/* Menu rows */}
+                    <div className="p-2">
+                      {/* Update Profile */}
+                      <button
+                        onClick={handleUpdateProfileClick}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-[#FDF6EE]"
+                      >
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-600">
+                          <UserPen className="h-4 w-4" />
                         </span>
-                      </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-700">Update Profile</p>
+                          <p className="text-[10px] text-slate-400">Edit your personal information</p>
+                        </div>
+                      </button>
+
+                      {/* Change Password */}
+                      <button
+                        onClick={handleChangePasswordClick}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-[#FDF6EE]"
+                      >
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-600">
+                          <KeyRound className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-700">Change Password</p>
+                          <p className="text-[10px] text-slate-400">Update your account password</p>
+                        </div>
+                      </button>
+
+                      {/* Logout */}
+                      <button
+                        onClick={handleLogoutClick}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-red-50"
+                      >
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-red-100 text-red-600">
+                          <LogOut className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-red-600">Logout</p>
+                          <p className="text-[10px] text-slate-400">Sign out of your account</p>
+                        </div>
+                      </button>
                     </div>
                   </div>
-
-                  {/* Menu rows */}
-                  <div className="p-2">
-                    {/* Update Profile */}
-                    <button
-                      onClick={handleUpdateProfileClick}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-[#FDF6EE]"
-                    >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-600">
-                        <UserPen className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate-700">Update Profile</p>
-                        <p className="text-[10px] text-slate-400">Edit your personal information</p>
-                      </div>
-                    </button>
-
-                    {/* Change Password */}
-                    <button
-                      onClick={handleChangePasswordClick}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-[#FDF6EE]"
-                    >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-600">
-                        <KeyRound className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate-700">Change Password</p>
-                        <p className="text-[10px] text-slate-400">Update your account password</p>
-                      </div>
-                    </button>
-
-                    {/* Logout */}
-                    <button
-                      onClick={handleLogoutClick}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-red-50"
-                    >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-red-100 text-red-600">
-                        <LogOut className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-red-600">Logout</p>
-                        <p className="text-[10px] text-slate-400">Sign out of your account</p>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+                </>,
+                document.body
+              )}
           </div>
         </div>
       </header>
