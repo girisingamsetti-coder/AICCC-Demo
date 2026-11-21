@@ -100,7 +100,7 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
             {dropdownOpen && loggedInUser && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
-                <div className="absolute right-0 top-full z-50 mt-1 w-72 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+                <div className="absolute right-0 top-full z-[60] mt-1 w-72 rounded-xl border-2 border-[#8B1E3F]/15 bg-white shadow-2xl overflow-hidden">
                   {/* User info card */}
                   <div className="flex items-center gap-3 border-b border-slate-100 bg-[#EFF6FF] p-4">
                     <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#8B1E3F] text-white">
