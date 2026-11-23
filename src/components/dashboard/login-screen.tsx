@@ -17,18 +17,15 @@ export function LoginScreen({ onLogin }: Props) {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden">
-      {/* ===== Exact screenshot as full background ===== */}
+      {/* ===== Clean background (card removed) as full background ===== */}
       <img
-        src="/login-bg.png"
+        src="/login-bg-clean.png"
         alt="AICCC Login"
         className="absolute inset-0 h-full w-full object-cover object-top"
       />
 
       {/* ===== Login form overlaid on the right side ===== */}
-      {/* The login card in the screenshot is positioned on the right side.
-          We overlay a functional form on top of the background image's
-          login card area so the user can interact with it. */}
-      <div className="absolute right-[8%] top-[20%] z-10 w-[400px] max-w-[90vw]">
+      <div className="absolute right-[5%] top-[18%] z-10 w-[400px] max-w-[90vw]">
         <form
           onSubmit={handleSubmit}
           className="rounded-2xl p-8"
