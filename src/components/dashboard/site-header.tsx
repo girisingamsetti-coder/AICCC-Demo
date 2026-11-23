@@ -131,7 +131,7 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-slate-800">{loggedInUser}</p>
-                        <p className="truncate text-xs text-slate-500">user1@aiccc.live</p>
+                        <p className="truncate text-xs text-slate-500">{loggedInUser.toLowerCase().replace(/\s+/g, "")}@aiccc.live</p>
                         <div className="mt-1 flex items-center gap-1">
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-semibold text-emerald-700">
                             <Clock className="h-2.5 w-2.5" />

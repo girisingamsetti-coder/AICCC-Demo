@@ -1,18 +1,62 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+
+// ===== 15 Team Members =====
+export const TEAM_MEMBERS = [
+  "Pavani",
+  "Madhulika",
+  "Phani Priya",
+  "Lokesh",
+  "Bhargav",
+  "Ramakanth",
+  "Jashwanth",
+  "Venkatesh",
+  "Charan",
+  "Deepak",
+  "Naveen",
+  "Seshagiri",
+  "Hemanth",
+  "Sri Harsha",
+  "Bhanu",
+];
+
+export const DEFAULT_PASSWORD = "Admin@2026";
+
+// Convert a name to email: "Phani Priya" -> "phanipriya@aiccc.live"
+export function nameToEmail(name: string): string {
+  return name.toLowerCase().replace(/\s+/g, "") + "@aiccc.live";
+}
+
+// Validate login credentials
+export function validateLogin(email: string, password: string): string | null {
+  const normalizedEmail = email.trim().toLowerCase();
+  for (const member of TEAM_MEMBERS) {
+    if (nameToEmail(member) === normalizedEmail && password === DEFAULT_PASSWORD) {
+      return member; // return display name on success
+    }
+  }
+  return null; // invalid
+}
 
 interface Props {
-  onLogin: () => void;
+  onLogin: (userName: string) => void;
 }
 
 export function LoginScreen({ onLogin }: Props) {
-  const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onLogin();
+    const userName = validateLogin(email, password);
+    if (userName) {
+      setError("");
+      onLogin(userName);
+    } else {
+      setError("Invalid email or password. Use name@aiccc.live / Admin@2026");
+    }
   }
 
   return (
@@ -70,42 +114,51 @@ export function LoginScreen({ onLogin }: Props) {
             </span>
             <input
               type="email"
-              value="user1@aiccc.live"
-              readOnly
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@aiccc.live"
               className="w-full rounded-lg border border-[#b9c8e6] px-4 text-sm font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/10"
               style={{ height: "44px", background: "#DCE6F8" }}
+              required
             />
           </label>
 
           {/* Password */}
-          <label className="mb-6 block">
+          <label className="mb-4 block">
             <span
               className="mb-1.5 block text-sm font-bold"
               style={{ color: "#9B1B30" }}
             >
               Password
             </span>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                defaultValue="aiccc2026"
-                className="w-full rounded-lg border border-[#b9c8e6] px-4 pr-10 text-sm font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/10"
-                style={{ height: "44px", background: "#DCE6F8" }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((s) => !s)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-slate-700"
-                aria-label="Toggle password visibility"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter password"
+              className="w-full rounded-lg border border-[#b9c8e6] px-4 text-sm font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/10"
+              style={{ height: "44px", background: "#DCE6F8" }}
+              required
+            />
           </label>
+
+          {/* Error message */}
+          {error && (
+            <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+              {error}
+            </p>
+          )}
+
+          {/* Hint */}
+          <div className="mb-5 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+            <p className="font-semibold">Users: {TEAM_MEMBERS.length} members</p>
+            <p className="mt-0.5">
+              Format: <span className="font-mono">name@aiccc.live</span>
+            </p>
+            <p>
+              Password: <span className="font-mono">Admin@2026</span>
+            </p>
+          </div>
 
           {/* Sign In */}
           <button

@@ -84,7 +84,7 @@ export default function Home() {
   // Show login screen when not logged in
   if (!loggedInUser) {
     return (
-      <LoginScreen onLogin={() => setLoggedInUser("User 1")} />
+      <LoginScreen onLogin={(userName) => setLoggedInUser(userName)} />
     );
   }
 
@@ -94,7 +94,7 @@ export default function Home() {
       <div className="shrink-0">
         <SiteHeader
           loggedInUser={loggedInUser}
-          onLogin={() => setLoggedInUser("User 1")}
+          onLogin={() => {}}
           onLogout={() => setLoggedInUser(null)}
         />
       </div>
