@@ -149,17 +149,6 @@ export function LoginScreen({ onLogin }: Props) {
             </p>
           )}
 
-          {/* Hint */}
-          <div className="mb-5 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-            <p className="font-semibold">Users: {TEAM_MEMBERS.length} members</p>
-            <p className="mt-0.5">
-              Format: <span className="font-mono">name@aiccc.live</span>
-            </p>
-            <p>
-              Password: <span className="font-mono">Admin@2026</span>
-            </p>
-          </div>
-
           {/* Sign In */}
           <button
             type="submit"
