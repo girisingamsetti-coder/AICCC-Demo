@@ -35,6 +35,29 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
   const [dropdownPos, setDropdownPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
   const btnRef = useRef<HTMLButtonElement>(null);
 
+  // ===== Profile data state — persists across modal open/close =====
+  // Initialize from the logged-in user's name (split into first/last)
+  const [profileData, setProfileData] = useState(() => {
+    if (!loggedInUser) return { firstName: "", lastName: "", mobile: "" };
+    const parts = loggedInUser.trim().split(/\s+/);
+    return {
+      firstName: parts[0] || "",
+      lastName: parts.slice(1).join(" ") || "",
+      mobile: "",
+    };
+  });
+
+  // Display name shown in header (uses updated profile data if available)
+  const displayName = [profileData.firstName, profileData.lastName].filter(Boolean).join(" ") || loggedInUser || "";
+  // Email derived from the original login name (not changeable)
+  const userEmail = (loggedInUser || "").toLowerCase().replace(/\s+/g, "") + "@aiccc.live";
+
+  function handleUpdateProfileSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    // Save the form data to state — it persists when modal reopens
+    setShowUpdateProfile(false);
+  }
+
   // Calculate dropdown position from the button's bounding rect
   useEffect(() => {
     if (dropdownOpen && btnRef.current) {
@@ -93,9 +116,9 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
                 className="flex items-center gap-2 rounded-full border border-[#8B1E3F]/20 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#8B1E3F] shadow-sm transition hover:bg-white"
               >
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-[#8B1E3F] text-white">
-                  {loggedInUser.charAt(0).toUpperCase()}
+                  {displayName.charAt(0).toUpperCase()}
                 </span>
-                <span className="hidden sm:inline">{loggedInUser}</span>
+                <span className="hidden sm:inline">{displayName}</span>
                 <ChevronDown className="h-3.5 w-3.5" />
               </button>
             ) : (
@@ -130,8 +153,8 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
                         <UserCircle2 className="h-6 w-6" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-slate-800">{loggedInUser}</p>
-                        <p className="truncate text-xs text-slate-500">{loggedInUser.toLowerCase().replace(/\s+/g, "")}@aiccc.live</p>
+                        <p className="truncate text-sm font-bold text-slate-800">{displayName}</p>
+                        <p className="truncate text-xs text-slate-500">{userEmail}</p>
                         <div className="mt-1 flex items-center gap-1">
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-semibold text-emerald-700">
                             <Clock className="h-2.5 w-2.5" />
@@ -205,21 +228,17 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
             </DialogDescription>
           </DialogHeader>
           <div className="px-5 py-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowUpdateProfile(false);
-              }}
-              className="flex flex-col gap-3"
-            >
+            <form onSubmit={handleUpdateProfileSubmit} className="flex flex-col gap-3">
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                   First Name <span className="text-red-500">*</span>
                 </span>
                 <input
                   type="text"
-                  defaultValue="User"
+                  value={profileData.firstName}
+                  onChange={(e) => setProfileData((p) => ({ ...p, firstName: e.target.value }))}
                   className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                  required
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -228,8 +247,10 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
                 </span>
                 <input
                   type="text"
-                  defaultValue="1"
+                  value={profileData.lastName}
+                  onChange={(e) => setProfileData((p) => ({ ...p, lastName: e.target.value }))}
                   className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                  required
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -238,8 +259,11 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
                 </span>
                 <input
                   type="tel"
-                  defaultValue="8985814680"
+                  value={profileData.mobile}
+                  onChange={(e) => setProfileData((p) => ({ ...p, mobile: e.target.value }))}
+                  placeholder="Enter mobile number"
                   className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-[#8B1E3F] focus:bg-white focus:ring-2 focus:ring-[#8B1E3F]/10"
+                  required
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -248,7 +272,7 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
                 </span>
                 <input
                   type="email"
-                  defaultValue="user1@aiccc.live"
+                  value={userEmail}
                   readOnly
                   className="h-9 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm text-slate-500 outline-none"
                 />
