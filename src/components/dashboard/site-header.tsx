@@ -12,6 +12,7 @@ import {
   Check,
   Info,
   Clock,
+  Menu,
 } from "lucide-react";
 import {
   Dialog,
@@ -26,9 +27,15 @@ interface Props {
   loggedInUser: string | null;
   onLogin: () => void;
   onLogout: () => void;
+  onToggleSidebar?: () => void;
 }
 
-export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
+export function SiteHeader({
+  loggedInUser,
+  onLogin,
+  onLogout,
+  onToggleSidebar,
+}: Props) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [showUpdateProfile, setShowUpdateProfile] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -90,6 +97,17 @@ export function SiteHeader({ loggedInUser, onLogin, onLogout }: Props) {
         />
 
         <div className="relative flex h-full items-center gap-3 px-3 sm:px-4">
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-label="Toggle navigation menu"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[#8B1E3F] transition hover:bg-[#8B1E3F]/10"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
+
           {/* Emblem */}
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_30%_30%,#E8C76A,#B8860B_70%,#8B6914)] shadow ring-2 ring-[#8B1E3F]/15">
             <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#3B5323]" fill="currentColor" aria-hidden>

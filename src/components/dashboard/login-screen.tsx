@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
+import { ChevronDown, KeyRound, Check } from "lucide-react";
 
 // ===== 15 Team Members =====
 export const TEAM_MEMBERS = [
@@ -47,6 +48,27 @@ export function LoginScreen({ onLogin }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [demoOpen, setDemoOpen] = useState(false);
+  const demoRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleOutsideClick(e: MouseEvent) {
+      if (demoRef.current && !demoRef.current.contains(e.target as Node)) {
+        setDemoOpen(false);
+      }
+    }
+    if (demoOpen) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      return () => document.removeEventListener("mousedown", handleOutsideClick);
+    }
+  }, [demoOpen]);
+
+  function handleSelectDemoUser(member: string) {
+    setEmail(nameToEmail(member));
+    setPassword(DEFAULT_PASSWORD);
+    setError("");
+    setDemoOpen(false);
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -157,6 +179,66 @@ export function LoginScreen({ onLogin }: Props) {
           >
             Sign In
           </button>
+
+          {/* Demo Credentials Dropdown */}
+          <div ref={demoRef} className="relative mt-3">
+            <button
+              type="button"
+              onClick={() => setDemoOpen((o) => !o)}
+              aria-expanded={demoOpen}
+              className="flex h-10 w-full items-center justify-between rounded-lg border border-[#9B1B30]/25 bg-white/80 px-3.5 text-xs font-semibold text-[#9B1B30] transition hover:border-[#9B1B30]/50 hover:bg-white"
+            >
+              <span className="flex items-center gap-2">
+                <KeyRound className="h-3.5 w-3.5" />
+                Demo Credentials
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${
+                  demoOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {demoOpen && (
+              <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#9B1B30]/20 bg-white shadow-xl">
+                <div className="flex items-center justify-between border-b border-slate-100 bg-[#FDF6EE] px-3 py-2 text-[11px]">
+                  <span className="font-semibold text-[#9B1B30]">
+                    Select a demo user
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-600">
+                    Pass: {DEFAULT_PASSWORD}
+                  </span>
+                </div>
+                <div className="max-h-48 overflow-y-auto py-1">
+                  {TEAM_MEMBERS.map((member) => {
+                    const memberEmail = nameToEmail(member);
+                    const isSelected =
+                      email.trim().toLowerCase() === memberEmail;
+                    return (
+                      <button
+                        key={member}
+                        type="button"
+                        onClick={() => handleSelectDemoUser(member)}
+                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs transition hover:bg-[#FDF6EE]"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-800">
+                            {member}
+                          </p>
+                          <p className="truncate font-mono text-[10px] text-slate-500">
+                            {memberEmail}
+                          </p>
+                        </div>
+                        {isSelected && (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-[#9B1B30]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </form>
       </div>
     </div>

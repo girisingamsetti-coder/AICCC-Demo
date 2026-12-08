@@ -53,6 +53,11 @@ interface Props {
   onPageChange?: (page: number) => void;
   pageSize?: number;
   onPageSizeChange?: (size: number) => void;
+  // Optional embedding controls (e.g. inside Dashboard)
+  showStatCards?: boolean;
+  tableCardClassName?: string;
+  // Optional preset filters when opened from an E&S form submenu item
+  initialColumnFilters?: Record<string, string>;
 }
 
 // Columns that should have filter dropdowns (all except Remarks)
@@ -163,10 +168,13 @@ export function EntryLogView({
   onPageChange,
   pageSize: controlledPageSize,
   onPageSizeChange,
+  showStatCards = true,
+  tableCardClassName,
+  initialColumnFilters,
 }: Props) {
   const [query, setQuery] = useState("");
   const [columnFilters, setColumnFilters] = useState<Record<string, string>>(
-    {}
+    () => initialColumnFilters ?? {}
   );
   // Pending filters inside the drawer (applied only on "Apply Filters")
   const [pendingFilters, setPendingFilters] = useState<Record<string, string>>(
@@ -315,17 +323,18 @@ export function EntryLogView({
   const pagedEntries = filtered.slice(startIdx, endIdx);
 
   const stats = useMemo(() => {
-    const approved = allEntries.filter((e) =>
+    const source = initialColumnFilters ? filtered : allEntries;
+    const approved = source.filter((e) =>
       e["Action (Approved / Rejected)"].toLowerCase().includes("approved")
     ).length;
-    const rejected = allEntries.filter((e) =>
+    const rejected = source.filter((e) =>
       e["Action (Approved / Rejected)"].toLowerCase().includes("rejected")
     ).length;
-    const submitted = allEntries.filter((e) =>
+    const submitted = source.filter((e) =>
       e["Action (Approved / Rejected)"].toLowerCase().includes("submitted")
     ).length;
-    return { total: allEntries.length, approved, rejected, submitted };
-  }, [allEntries]);
+    return { total: source.length, approved, rejected, submitted };
+  }, [allEntries, filtered, initialColumnFilters]);
 
   // Count active filters for badge
   const activeFilterCount = Object.values(columnFilters).filter(
@@ -371,39 +380,59 @@ export function EntryLogView({
   }
 
   return (
-    <div className="flex h-full flex-col gap-4">
-      {/* Stat cards + search + Filters + Add New Data + Export */}
+    <div className={cn("flex flex-col", showStatCards ? "h-full gap-4" : "gap-3")}>
+      {/* Stat cards (or compact heading when embedded) + search + Filters + Add New Data + Export */}
       <div className="shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
-        <div className="flex flex-wrap items-stretch gap-2" style={{ minHeight: "40px" }}>
-          {/* Stat cards */}
-          <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
-            <MiniStatCard
-              label="Total Entries"
-              value={stats.total}
-              icon={<ListChecks className="h-4 w-4" />}
-              tone="maroon"
-            />
-            <MiniStatCard
-              label="Approved"
-              value={stats.approved}
-              icon={<FileCheck2 className="h-4 w-4" />}
-              tone="green"
-            />
-            <MiniStatCard
-              label="Rejected"
-              value={stats.rejected}
-              icon={<AlertTriangle className="h-4 w-4" />}
-              tone="amber"
-            />
-            <MiniStatCard
-              label="Submitted"
-              value={stats.submitted}
-              icon={<Clock className="h-4 w-4" />}
-              tone="blue"
-            />
-          </div>
+        <div
+          className={cn(
+            "flex flex-wrap items-stretch gap-2",
+            !showStatCards && "items-center justify-between px-1.5 py-0.5"
+          )}
+          style={{ minHeight: "40px" }}
+        >
+          {showStatCards ? (
+            /* Stat cards */
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
+              <MiniStatCard
+                label="Total Entries"
+                value={stats.total}
+                icon={<ListChecks className="h-4 w-4" />}
+                tone="maroon"
+              />
+              <MiniStatCard
+                label="Approved"
+                value={stats.approved}
+                icon={<FileCheck2 className="h-4 w-4" />}
+                tone="green"
+              />
+              <MiniStatCard
+                label="Rejected"
+                value={stats.rejected}
+                icon={<AlertTriangle className="h-4 w-4" />}
+                tone="amber"
+              />
+              <MiniStatCard
+                label="Submitted"
+                value={stats.submitted}
+                icon={<Clock className="h-4 w-4" />}
+                tone="blue"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[#8B1E3F]">
+                Daily Entry Log
+              </h3>
+              <span className="rounded-full bg-[#FDF0F2] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#8B1E3F]">
+                {totalCount}
+              </span>
+            </div>
+          )}
           {/* Search + Filters + Add New Data + Export */}
-          <div className="flex shrink-0 flex-wrap items-stretch gap-2">
+          <div
+            className="flex shrink-0 flex-wrap items-stretch gap-2"
+            style={!showStatCards ? { minHeight: "34px" } : undefined}
+          >
             {/* Search */}
             <div className="relative w-full sm:w-56">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -490,7 +519,12 @@ export function EntryLogView({
       </div>
 
       {/* Table with internal scroll */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm",
+          tableCardClassName
+        )}
+      >
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="sticky top-0 z-30">
@@ -657,7 +691,7 @@ export function EntryLogView({
 
           <div className="flex items-center gap-1">
             <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
               disabled={safePage <= 1}
               className="grid h-7 w-7 place-items-center rounded border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Previous page"
@@ -679,7 +713,7 @@ export function EntryLogView({
               </button>
             ))}
             <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
               disabled={safePage >= totalPages}
               className="grid h-7 w-7 place-items-center rounded border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Next page"
