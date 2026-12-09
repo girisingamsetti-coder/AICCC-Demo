@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, Table2, ClipboardList } from "lucide-react";
+import { Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type MenuKey = "dashboard" | "summary" | "entrylog";
@@ -13,19 +13,9 @@ export interface MenuItem {
 
 export const MENU_ITEMS: MenuItem[] = [
   {
-    key: "dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-  },
-  {
     key: "summary",
     label: "Summary",
     icon: Table2,
-  },
-  {
-    key: "entrylog",
-    label: "Daily Entry Log",
-    icon: ClipboardList,
   },
 ];
 

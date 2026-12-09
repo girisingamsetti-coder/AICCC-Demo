@@ -286,7 +286,7 @@ export const RFI_PROJECTS: RfiProject[] = [
   n: "Sample – " + n,
   v: VILLAGES[i],
   g: "G-0" + (1 + (i % 4)),
-  c: [i % 6, (i + 2) % 6],
+  c: [i % 8, (i + 2) % 8],
   m: i % 4,
 }));
 
@@ -296,11 +296,24 @@ export interface RfiContractor {
   b: number;
 }
 
-export const RFI_CONTRACTORS: RfiContractor[] = ["A", "B", "C", "D", "E", "F"].map(
-  (x, i) => ({
+const CONTRACTOR_NAMES = [
+  "NCC",
+  "BSR",
+  "MEIL",
+  "BSCPL",
+  "KPC",
+  "KMV",
+  "L&T",
+  "SPCL",
+] as const;
+
+const CONTRACTOR_BASE_RATES = [0.03, 0.06, 0.12, 0.08, 0.17, 0.04, 0.09, 0.05];
+
+export const RFI_CONTRACTORS: RfiContractor[] = CONTRACTOR_NAMES.map(
+  (n, i) => ({
     id: "CT0" + (i + 1),
-    n: "Contractor " + x,
-    b: [0.03, 0.06, 0.12, 0.08, 0.17, 0.04][i],
+    n,
+    b: CONTRACTOR_BASE_RATES[i],
   })
 );
 
@@ -407,8 +420,15 @@ function buildSampleRfis(): RfiRecord[] {
     let nn = 0;
 
     const cl = [...s].sort((a, b) => a - b);
-    cl.forEach((ci) =>
+    cl.forEach((ci) => {
+      const bypassAllNA =
+        CHECKLISTS[ci].allowNA &&
+        rnd() < (c.b > 0.12 ? 0.14 : c.b > 0.08 ? 0.08 : 0.04);
       RFI_QUESTIONS.filter((q) => q.ci === ci).forEach((q) => {
+        if (bypassAllNA) {
+          res[q.id] = "N/A";
+          return;
+        }
         const pn = Math.min(
           0.6,
           c.b * tr * (q.crit ? 1.5 : 1) * (1 + RFI_PROJECTS.indexOf(p) * 0.05)
@@ -420,8 +440,8 @@ function buildSampleRfis(): RfiRecord[] {
           nn++;
           rem[q.id] = pick(SAMPLE_REMARKS);
         }
-      })
-    );
+      });
+    });
 
     const pend = age < 8 ? rnd() < 0.7 : rnd() < 0.03;
     const gap = 1 + Math.floor(rnd() * (rnd() < 0.12 ? 9 : 3));
@@ -496,8 +516,6 @@ export interface RfiFilterState {
   project: string;
   contractor: string;
   pmc: string;
-  village: string;
-  grid: string;
   cl: string;
   status: string;
   insp: string;
@@ -511,8 +529,6 @@ export const INITIAL_RFI_FILTERS = (): RfiFilterState => ({
   project: "",
   contractor: "",
   pmc: "",
-  village: "",
-  grid: "",
   cl: "",
   status: "",
   insp: "",
@@ -586,8 +602,6 @@ export function queryRfis(f: RfiFilterState): RfiQueryResult {
       (!f.project || r.p.id === f.project) &&
       (!f.contractor || r.c.id === f.contractor) &&
       (!f.pmc || r.m.id === f.pmc) &&
-      (!f.village || r.v === f.village) &&
-      (!f.grid || r.g === f.grid) &&
       (f.cl === "" || r.cl.includes(+f.cl)) &&
       (!f.status || r.st === f.status) &&
       (!f.insp || r.i.s === f.insp)

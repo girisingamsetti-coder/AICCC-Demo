@@ -14,8 +14,17 @@ function safeParse(s: string): Date | undefined {
   return isValid(d) ? d : undefined;
 }
 
-function triggerLabel(from: string, to: string): string {
+function triggerLabel(
+  from: string,
+  to: string,
+  minDate: string,
+  maxDate: string
+): string {
   if (!from && !to) return "Select Date";
+  const preset = detectPreset(from, to, minDate, maxDate);
+  if (preset !== "custom") {
+    return PRESETS.find((p) => p.key === preset)?.label || "Select Date";
+  }
   if (from && to) {
     const f = safeParse(from);
     const t = safeParse(to);
@@ -44,18 +53,16 @@ const PRESETS: { key: Preset; label: string }[] = [
 
 function detectPreset(from: string, to: string, minDate: string, maxDate: string): Preset {
   if (!from && !to) return "custom";
-  if (from === minDate && to === maxDate) return "overall";
-  const today = format(new Date(), "yyyy-MM-dd");
-  if (from === today && to === today) return "today";
-  const f = safeParse(from);
-  const t = safeParse(to);
+  if (minDate && maxDate && from === minDate && to === maxDate) return "overall";
   const realToday = new Date();
-  if (f && t) {
-    const diff = Math.round((realToday.getTime() - f.getTime()) / (1000 * 60 * 60 * 24));
-    if (diff === 1 && f.getTime() === t.getTime()) return "yesterday";
-    if (diff === 6 && t.getTime() === realToday.getTime()) return "last7";
-    if (diff === 29 && t.getTime() === realToday.getTime()) return "last30";
-  }
+  const today = format(realToday, "yyyy-MM-dd");
+  if (from === today && to === today) return "today";
+  const yesterday = format(subDays(realToday, 1), "yyyy-MM-dd");
+  if (from === yesterday && to === yesterday) return "yesterday";
+  const last7Start = format(subDays(realToday, 6), "yyyy-MM-dd");
+  if (from === last7Start && to === today) return "last7";
+  const last30Start = format(subDays(realToday, 29), "yyyy-MM-dd");
+  if (from === last30Start && to === today) return "last30";
   return "custom";
 }
 
@@ -90,6 +97,7 @@ export function DateRangePicker({
     }
   }
 
+  const activePreset = detectPreset(dateFrom, dateTo, minDate, maxDate);
   const currentPreset = detectPreset(pendingFrom, pendingTo, minDate, maxDate);
 
   const range: DateRange = {
@@ -156,6 +164,14 @@ export function DateRangePicker({
     setOpen(false);
   }
 
+  function handleResetToOverall() {
+    setPendingFrom(minDate);
+    setPendingTo(maxDate);
+    onFromChange(minDate);
+    onToChange(maxDate);
+    setOpen(false);
+  }
+
   return (
     <div className="flex items-end gap-1.5">
       <div className="flex flex-col gap-0.5">
@@ -178,7 +194,7 @@ export function DateRangePicker({
                   !dateFrom && !dateTo && "text-slate-400"
                 )}
               >
-                {triggerLabel(dateFrom, dateTo)}
+                {triggerLabel(dateFrom, dateTo, minDate, maxDate)}
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
             </button>
@@ -256,11 +272,12 @@ export function DateRangePicker({
           </PopoverContent>
         </Popover>
       </div>
-      {(dateFrom || dateTo) && (
+      {(dateFrom || dateTo) && activePreset !== "overall" && (
         <button
-          onClick={handleClear}
+          type="button"
+          onClick={handleResetToOverall}
           className="flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-red-600"
-          title="Clear dates"
+          title="Reset to Overall"
         >
           <X className="h-3.5 w-3.5" />
         </button>

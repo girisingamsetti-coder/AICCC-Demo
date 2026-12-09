@@ -23,6 +23,13 @@ import {
 import type { EntryLogRow, Project } from "@/lib/types";
 import { exportToExcel } from "@/lib/export-excel";
 import {
+  monthLabelToTimestamp,
+  sortRows,
+  toggleSortState,
+  type SortState,
+} from "@/lib/table-sort";
+import { SortIcon } from "@/components/dashboard/sort-icon";
+import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -182,6 +189,10 @@ export function EntryLogView({
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [sort, setSort] = useState<SortState<string>>({
+    key: null,
+    dir: "asc",
+  });
   // Controlled pagination (from parent) or internal fallback
   const [internalPage, setInternalPage] = useState(1);
   const [internalPageSize, setInternalPageSize] = useState(20);
@@ -315,12 +326,33 @@ export function EntryLogView({
     });
   }, [allEntries, query, columnFilters]);
 
-  const totalCount = filtered.length;
+  const sorted = useMemo(
+    () =>
+      sortRows(filtered, sort, {
+        "S.No": (e) => parseInt(e["S.No"] || "0", 10) || 0,
+        "Project Name": (e) => e["Project Name"],
+        Category: (e) => e.Category,
+        "Sub-Category / Form Title": (e) => e["Sub-Category / Form Title"],
+        "Form ID": (e) => e["Form ID"],
+        "Reporting Month": (e) => monthLabelToTimestamp(e["Reporting Month"]),
+        "Created Date": (e) => e["Created Date"],
+        "Action Date": (e) => e["Action Date"],
+        "Action Level": (e) => e["Action Level"],
+        "Action (Approved / Rejected)": (e) =>
+          e["Action (Approved / Rejected)"],
+        "Current Level Status": (e) => e["Current Level Status"],
+        "Issues Raised": (e) => parseInt(e["Issues Raised"] || "0", 10) || 0,
+        Remarks: (e) => e.Remarks,
+      }),
+    [filtered, sort]
+  );
+
+  const totalCount = sorted.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * pageSize;
   const endIdx = Math.min(startIdx + pageSize, totalCount);
-  const pagedEntries = filtered.slice(startIdx, endIdx);
+  const pagedEntries = sorted.slice(startIdx, endIdx);
 
   const stats = useMemo(() => {
     const source = initialColumnFilters ? filtered : allEntries;
@@ -487,7 +519,7 @@ export function EntryLogView({
                   "Issues Raised",
                   "Remarks",
                 ];
-                const excelRows = filtered.map((e) => ({
+                const excelRows = sorted.map((e) => ({
                   "S.No": e["S.No"],
                   "Project Name": e["Project Name"],
                   Category: e["Category"],
@@ -534,12 +566,23 @@ export function EntryLogView({
                     col === "Project Name" ||
                     col === "Sub-Category / Form Title" ||
                     col === "Category";
+                  const isSortable = col !== "Delete";
                   return (
                     <th
                       key={col}
+                      onClick={
+                        isSortable
+                          ? () => {
+                              setSort((s) => toggleSortState(s, col));
+                              setCurrentPage(1);
+                            }
+                          : undefined
+                      }
                       className={cn(
                         "whitespace-nowrap border-r border-white/20 px-2.5 py-2.5 text-center font-semibold last:border-r-0",
                         isLeftAligned && "text-left",
+                        isSortable &&
+                          "cursor-pointer select-none hover:bg-[#7A1A37]",
                         col === "Project Name" &&
                           "sticky left-0 z-40 bg-[#8B1E3F]"
                       )}
@@ -549,7 +592,12 @@ export function EntryLogView({
                           : undefined
                       }
                     >
-                      <span>{col}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <span>{col}</span>
+                        {isSortable && (
+                          <SortIcon active={sort.key === col} dir={sort.dir} />
+                        )}
+                      </span>
                     </th>
                   );
                 })}

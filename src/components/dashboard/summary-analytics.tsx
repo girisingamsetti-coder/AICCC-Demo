@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import {
   Building2,
   FileCheck2,
@@ -10,17 +10,12 @@ import {
   TrendingUp,
   Layers,
   PieChart as PieChartIcon,
-  Activity,
+  Timer,
   ShieldCheck,
   Briefcase,
   FileText,
-  AreaChart as AreaChartIcon,
-  Award,
-  AlertTriangle,
 } from "lucide-react";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -34,7 +29,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { format, parseISO, isValid } from "date-fns";
+import { differenceInCalendarDays, format, parseISO, isValid } from "date-fns";
 import type { Project, EntryLogRow, ComputedSummary } from "@/lib/types";
 import {
   ChartContainer,
@@ -71,28 +66,10 @@ const trendConfig = {
   issues: { label: "Issues Raised", color: "#D97706" },
 } satisfies ChartConfig;
 
-const levelConfig = {
-  approved: { label: "Approved", color: "#059669" },
-  inProgress: { label: "In Progress", color: "#2563EB" },
-  rejected: { label: "Rejected", color: "#DC2626" },
-} satisfies ChartConfig;
-
-const projectConfig = {
-  approved: { label: "Approved", color: "#059669" },
-  inProgress: { label: "In Progress", color: "#2563EB" },
-  rejected: { label: "Rejected", color: "#DC2626" },
-} satisfies ChartConfig;
-
 const pmcConfig = {
   approved: { label: "Approved", color: "#059669" },
   pending: { label: "Pending", color: "#D97706" },
   rejected: { label: "Rejected", color: "#DC2626" },
-} satisfies ChartConfig;
-
-const cumulativeConfig = {
-  cumApproved: { label: "Cum. Approved", color: "#059669" },
-  cumSubmitted: { label: "Cum. Submitted", color: "#2563EB" },
-  cumRejected: { label: "Cum. Rejected", color: "#DC2626" },
 } satisfies ChartConfig;
 
 const FORM_SHORT_LABELS: Record<string, string> = {
@@ -116,16 +93,32 @@ function getEffectiveDate(e: EntryLogRow): string {
   return e["Action Date"] || e["Created Date"] || "";
 }
 
+type FormStage = "pmc" | "pgmc" | "apcrda" | "approved" | "rejected";
+
+/** Classify a form's latest workflow log into its active review tier or terminal state. */
+function classifyFormStage(last: EntryLogRow): FormStage {
+  const lv = last["Action Level"] || "";
+  const act = (last["Action (Approved / Rejected)"] || "").toLowerCase();
+  if (act === "rejected") return "rejected";
+  if (act === "approved" && lv === "Level 3") return "approved";
+  if (act.includes("submitted") && lv === "Level 1") return "pmc";
+  if (
+    (act === "approved" && lv === "Level 1") ||
+    (act.includes("submitted") && lv === "Level 2")
+  ) {
+    return "pgmc";
+  }
+  return "apcrda";
+}
+
 export function SummaryAnalytics({
   projects,
   entries,
   overallSummary,
-  minDate,
-  maxDate,
   loading = false,
 }: SummaryAnalyticsProps) {
-  // ===== Top 6 Category Lifecycle Donut Cards (EHS, Social (Nov), Social, OHS, Road Safety, Environment) =====
-  const lifecycleCards = useMemo(() => {
+  // ===== Latest entry per unique form (shared by lifecycle cards & top KPIs) =====
+  const latestPerForm = useMemo(() => {
     const forms = new Map<string, EntryLogRow[]>();
     for (const e of entries) {
       const k = `${e["Project Name"]}||${e["Form ID"] || ""}`;
@@ -133,7 +126,7 @@ export function SummaryAnalytics({
       forms.get(k)!.push(e);
     }
 
-    const latestPerForm: EntryLogRow[] = [];
+    const out: EntryLogRow[] = [];
     for (const [, list] of forms) {
       const sorted = [...list].sort((a, b) => {
         const da = getEffectiveDate(a);
@@ -151,9 +144,13 @@ export function SummaryAnalytics({
           : 1;
         return pa - pb;
       });
-      latestPerForm.push(sorted[sorted.length - 1]);
+      out.push(sorted[sorted.length - 1]);
     }
+    return out;
+  }, [entries]);
 
+  // ===== Top 5 Category Lifecycle Donut Cards (OHS, Road Safety, Environment, Social Legacy, Social) =====
+  const lifecycleCards = useMemo(() => {
     function buildCard(
       title: string,
       predicate: (e: EntryLogRow) => boolean
@@ -166,19 +163,12 @@ export function SummaryAnalytics({
 
       for (const last of latestPerForm) {
         if (!predicate(last)) continue;
-        const lv = last["Action Level"] || "";
-        const act = (last["Action (Approved / Rejected)"] || "").toLowerCase();
-        if (act === "rejected") rejected += 1;
-        else if (act === "approved" && lv === "Level 3") approved += 1;
-        else if (act.includes("submitted") && lv === "Level 1") pmc += 1;
-        else if (
-          (act === "approved" && lv === "Level 1") ||
-          (act.includes("submitted") && lv === "Level 2")
-        ) {
-          pgmc += 1;
-        } else {
-          crda += 1;
-        }
+        const stage = classifyFormStage(last);
+        if (stage === "rejected") rejected += 1;
+        else if (stage === "approved") approved += 1;
+        else if (stage === "pmc") pmc += 1;
+        else if (stage === "pgmc") pgmc += 1;
+        else crda += 1;
       }
 
       const created = pmc + pgmc + crda + approved + rejected;
@@ -196,64 +186,64 @@ export function SummaryAnalytics({
     }
 
     return [
-      buildCard("EHS", () => true),
+      buildCard("OHS", (e) => e.Category === "OHS"),
+      buildCard("Road Safety", (e) => e.Category === "Road Safety"),
+      buildCard("Environment", (e) => e.Category === "Environment"),
       buildCard(
-        "Social (Nov)",
+        "Social Legacy",
         (e) =>
           e.Category === "Social" && e["Reporting Month"] === "November - 2026"
       ),
       buildCard("Social", (e) => e.Category === "Social"),
-      buildCard("OHS", (e) => e.Category === "OHS"),
-      buildCard("Road Safety", (e) => e.Category === "Road Safety"),
-      buildCard("Environment", (e) => e.Category === "Environment"),
     ];
-  }, [entries]);
+  }, [latestPerForm]);
 
   // ===== Top Executive KPIs (All Data) =====
   const kpis = useMemo(() => {
-    const activeProjects =
-      overallSummary?.rows.filter((r) => r.todayActivityStatus === "Active")
-        .length ?? 0;
     const totalProjects = projects.length;
-    const activePct = totalProjects
-      ? Math.round((activeProjects / totalProjects) * 100)
-      : 0;
+    const completedProjects =
+      overallSummary?.rows.filter((r) => r.cumCreated > 0 && r.cumPending <= 0)
+        .length ?? 0;
+    const inProgressProjects = Math.max(0, totalProjects - completedProjects);
 
-    let totalIssues = 0;
-    let submittedCount = 0;
-    let actionedCount = 0;
-
-    for (const e of entries) {
-      totalIssues += parseInt(e["Issues Raised"] || "0", 10) || 0;
-      const act = (e["Action (Approved / Rejected)"] || "").toLowerCase();
-      if (act.includes("submitted")) submittedCount += 1;
-      if (act === "approved" || act === "rejected") actionedCount += 1;
+    let pendingPmc = 0;
+    let pendingPgmc = 0;
+    let pendingApcrda = 0;
+    for (const last of latestPerForm) {
+      const stage = classifyFormStage(last);
+      if (stage === "pmc") pendingPmc += 1;
+      else if (stage === "pgmc") pendingPgmc += 1;
+      else if (stage === "apcrda") pendingApcrda += 1;
     }
 
-    const totalCreated = overallSummary?.total.cum_created ?? 0;
-    const totalApprovals = overallSummary?.total.cum_all_appr ?? 0;
-    const finalL3Approvals = overallSummary?.total.cum_l3a ?? 0;
-    const totalRejections = overallSummary?.total.cum_all_rej ?? 0;
-    const totalPending = Math.max(0, overallSummary?.total.cum_pending ?? 0);
-    const rejectionRate = actionedCount
-      ? Math.round((totalRejections / actionedCount) * 100)
-      : 0;
+    const t = overallSummary?.total;
+    const totalCreated = t?.cum_created ?? 0;
+    const totalApprovals = t?.cum_all_appr ?? 0;
+    const totalRejections = t?.cum_all_rej ?? 0;
+    const totalPending = Math.max(0, t?.cum_pending ?? 0);
 
     return {
       totalProjects,
-      activeProjects,
-      activePct,
+      inProgressProjects,
+      completedProjects,
       totalCreated,
-      totalEntries: entries.length,
+      submittedPmc: t?.l1p ?? 0,
+      submittedPgmc: t?.l2p ?? 0,
+      submittedApcrda: t?.l3p ?? 0,
       totalApprovals,
-      finalL3Approvals,
+      apprPmc: t?.l1a ?? 0,
+      apprPgmc: t?.l2a ?? 0,
+      apprApcrda: t?.l3a ?? 0,
       totalRejections,
-      totalIssues,
-      rejectionRate,
+      rejPmc: t?.l1r ?? 0,
+      rejPgmc: t?.l2r ?? 0,
+      rejApcrda: t?.l3r ?? 0,
       totalPending,
-      submittedCount,
+      pendingPmc,
+      pendingPgmc,
+      pendingApcrda,
     };
-  }, [projects.length, entries, overallSummary]);
+  }, [projects.length, latestPerForm, overallSummary]);
 
   // ===== Chart 1: Daily Workflow Velocity & Issues Trend =====
   const dailyTrendData = useMemo(() => {
@@ -352,27 +342,73 @@ export function SummaryAnalytics({
     return cfg;
   }, [categoryData]);
 
-  // ===== Chart 4: Top Active Projects =====
-  const topProjectsData = useMemo(() => {
-    if (!overallSummary) return [];
-    return overallSummary.rows
-      .map((r) => {
-        const approved = r.lvl1ApprOnDate + r.lvl2ApprOnDate + r.lvl3ApprOnDate;
-        const rejected = r.lvl1RejOnDate + r.lvl2RejOnDate + r.lvl3RejOnDate;
-        const inProgress =
-          r.lvl1ProgressOnDate + r.lvl2ProgressOnDate + r.lvl3ProgressOnDate;
-        return {
-          project: r.projectName,
-          approved,
-          inProgress,
-          rejected,
-          total: approved + rejected + inProgress,
-        };
-      })
-      .filter((r) => r.total > 0)
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 7);
-  }, [overallSummary]);
+  // ===== Chart 4: Approval Timeline Analysis =====
+  const turnaroundStats = useMemo(() => {
+    const buckets = [
+      { axis: "Same day", label: "Same Day", count: 0, fill: "#059669" },
+      { axis: "1-5d", label: "1-5 Days", count: 0, fill: "#2563EB" },
+      { axis: "6-10d", label: "6-10 Days", count: 0, fill: "#D97706" },
+      { axis: "10-15d", label: "10-15 Days", count: 0, fill: "#EA580C" },
+      { axis: ">15d", label: "More than 15 Days", count: 0, fill: "#DC2626" },
+    ];
+    const levelTotals: Record<string, { days: number; count: number }> = {
+      "Level 1": { days: 0, count: 0 },
+      "Level 2": { days: 0, count: 0 },
+      "Level 3": { days: 0, count: 0 },
+    };
+    let totalCount = 0;
+
+    for (const e of entries) {
+      const createdStr = e["Created Date"] || "";
+      const actionStr = e["Action Date"] || "";
+      if (!createdStr || !actionStr) continue;
+      const created = parseISO(createdStr);
+      const action = parseISO(actionStr);
+      if (!isValid(created) || !isValid(action)) continue;
+
+      const diff = Math.max(0, differenceInCalendarDays(action, created));
+      totalCount += 1;
+
+      if (diff === 0) {
+        buckets[0].count += 1;
+      } else if (diff <= 5) {
+        buckets[1].count += 1;
+      } else if (diff <= 10) {
+        buckets[2].count += 1;
+      } else if (diff <= 15) {
+        buckets[3].count += 1;
+      } else {
+        buckets[4].count += 1;
+      }
+
+      const lv = e["Action Level"] || "";
+      if (levelTotals[lv]) {
+        levelTotals[lv].days += diff;
+        levelTotals[lv].count += 1;
+      }
+    }
+
+    const tiers = [
+      { label: "PMC (L1)", key: "Level 1" },
+      { label: "PGMC (L2)", key: "Level 2" },
+      { label: "APCRDA (L3)", key: "Level 3" },
+    ].map((t) => {
+      const stat = levelTotals[t.key];
+      return {
+        label: t.label,
+        avg: stat.count > 0 ? `${(stat.days / stat.count).toFixed(1)}d` : "—",
+      };
+    });
+
+    return {
+      total: totalCount,
+      buckets: buckets.map((b) => ({
+        ...b,
+        pct: totalCount > 0 ? Math.round((b.count / totalCount) * 100) : 0,
+      })),
+      tiers,
+    };
+  }, [entries]);
 
   // ===== Chart 5: PMC Performance =====
   const pmcData = useMemo(() => {
@@ -414,8 +450,7 @@ export function SummaryAnalytics({
           b.pending +
           b.rejected -
           (a.approved + a.pending + a.rejected)
-      )
-      .slice(0, 7);
+      );
   }, [overallSummary]);
 
   // ===== Chart 6: Contractor Performance =====
@@ -427,7 +462,7 @@ export function SummaryAnalytics({
         contractor: string;
         projects: number;
         approved: number;
-        inProgress: number;
+        pending: number;
         rejected: number;
       }
     >();
@@ -439,7 +474,7 @@ export function SummaryAnalytics({
           contractor: name,
           projects: 0,
           approved: 0,
-          inProgress: 0,
+          pending: 0,
           rejected: 0,
         });
       }
@@ -447,20 +482,18 @@ export function SummaryAnalytics({
       item.projects += 1;
       item.approved += r.lvl1ApprOnDate + r.lvl2ApprOnDate + r.lvl3ApprOnDate;
       item.rejected += r.lvl1RejOnDate + r.lvl2RejOnDate + r.lvl3RejOnDate;
-      item.inProgress +=
-        r.lvl1ProgressOnDate + r.lvl2ProgressOnDate + r.lvl3ProgressOnDate;
+      item.pending += Math.max(0, r.cumPending);
     }
 
     return Array.from(map.values())
-      .filter((x) => x.approved + x.inProgress + x.rejected > 0)
+      .filter((x) => x.approved + x.pending + x.rejected > 0)
       .sort(
         (a, b) =>
           b.approved +
-          b.inProgress +
+          b.pending +
           b.rejected -
-          (a.approved + a.inProgress + a.rejected)
-      )
-      .slice(0, 8);
+          (a.approved + a.pending + a.rejected)
+      );
   }, [overallSummary]);
 
   // ===== Chart 7: Sub-Category / Form Title Activity =====
@@ -502,44 +535,6 @@ export function SummaryAnalytics({
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
   }, [entries]);
 
-  // ===== Chart 8: Cumulative Workflow Growth Curve =====
-  const cumulativeTrendData = useMemo(() => {
-    const out: {
-      date: string;
-      cumApproved: number;
-      cumSubmitted: number;
-      cumRejected: number;
-    }[] = [];
-    let runAppr = 0;
-    let runSub = 0;
-    let runRej = 0;
-    for (const d of dailyTrendData) {
-      runAppr += d.approved;
-      runSub += d.submitted;
-      runRej += d.rejected;
-      out.push({
-        date: d.date,
-        cumApproved: runAppr,
-        cumSubmitted: runSub,
-        cumRejected: runRej,
-      });
-    }
-    return out;
-  }, [dailyTrendData]);
-
-  // ===== Highlight Insight Cards =====
-  const insights = useMemo(() => {
-    const closureRate = kpis.totalCreated
-      ? Math.round((kpis.finalL3Approvals / kpis.totalCreated) * 100)
-      : 0;
-    const topContractor =
-      [...contractorData].sort((a, b) => b.approved - a.approved)[0] ?? null;
-    const topPmc = pmcData[0] ?? null;
-    const topIssueCat =
-      [...categoryData].sort((a, b) => b.issues - a.issues)[0] ?? null;
-    return { closureRate, topContractor, topPmc, topIssueCat };
-  }, [kpis, contractorData, pmcData, categoryData]);
-
   if (loading) {
     return (
       <div className="flex flex-col gap-4">
@@ -551,8 +546,8 @@ export function SummaryAnalytics({
             />
           ))}
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, i) => (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
               className="h-[250px] animate-pulse rounded-xl border border-slate-200 bg-white"
@@ -574,43 +569,62 @@ export function SummaryAnalytics({
         <MetricCard
           label="Total Projects"
           value={kpis.totalProjects}
-          badge={`${kpis.activeProjects} Active (${kpis.activePct}%)`}
+          legend={[
+            { label: "In Progress", value: kpis.inProgressProjects, color: "#2563EB" },
+            { label: "Completed", value: kpis.completedProjects, color: "#059669" },
+          ]}
           icon={<Building2 className="h-4 w-4" />}
           accent="border-l-[#8B1E3F]"
           iconTone="bg-[#8B1E3F]/10 text-[#8B1E3F]"
           valueTone="text-[#8B1E3F]"
         />
         <MetricCard
-          label="Forms Created"
+          label="Forms Submitted"
           value={kpis.totalCreated}
-          badge={`${kpis.totalEntries} workflow events`}
+          legend={[
+            { label: "PMC", value: kpis.submittedPmc, color: "#67B3AD" },
+            { label: "PGMC", value: kpis.submittedPgmc, color: "#F28E2B" },
+            { label: "APCRDA", value: kpis.submittedApcrda, color: "#59A14F" },
+          ]}
           icon={<FilePlus2 className="h-4 w-4" />}
           accent="border-l-blue-600"
           iconTone="bg-blue-50 text-blue-700"
           valueTone="text-blue-700"
         />
         <MetricCard
-          label="Total Approvals"
+          label="Approvals"
           value={kpis.totalApprovals}
-          badge={`${kpis.finalL3Approvals} final APCRDA (L3)`}
+          legend={[
+            { label: "PMC", value: kpis.apprPmc, color: "#67B3AD" },
+            { label: "PGMC", value: kpis.apprPgmc, color: "#F28E2B" },
+            { label: "APCRDA", value: kpis.apprApcrda, color: "#59A14F" },
+          ]}
           icon={<FileCheck2 className="h-4 w-4" />}
           accent="border-l-emerald-600"
           iconTone="bg-emerald-50 text-emerald-700"
           valueTone="text-emerald-700"
         />
         <MetricCard
-          label="Rejections & Issues"
+          label="Rejections"
           value={kpis.totalRejections}
-          badge={`${kpis.totalIssues} issues · ${kpis.rejectionRate}% rej.`}
+          legend={[
+            { label: "PMC", value: kpis.rejPmc, color: "#67B3AD" },
+            { label: "PGMC", value: kpis.rejPgmc, color: "#F28E2B" },
+            { label: "APCRDA", value: kpis.rejApcrda, color: "#59A14F" },
+          ]}
           icon={<XCircle className="h-4 w-4" />}
           accent="border-l-red-600"
           iconTone="bg-red-50 text-red-600"
           valueTone="text-red-600"
         />
         <MetricCard
-          label="Pending Closure"
+          label="Pending"
           value={kpis.totalPending}
-          badge={`${kpis.submittedCount} submitted logs`}
+          legend={[
+            { label: "PMC", value: kpis.pendingPmc, color: "#67B3AD" },
+            { label: "PGMC", value: kpis.pendingPgmc, color: "#F28E2B" },
+            { label: "APCRDA", value: kpis.pendingApcrda, color: "#59A14F" },
+          ]}
           icon={<Clock className="h-4 w-4" />}
           accent="border-l-amber-500"
           iconTone="bg-amber-50 text-amber-700"
@@ -618,19 +632,453 @@ export function SummaryAnalytics({
         />
       </div>
 
-      {/* Row 2: 6 Category Lifecycle Donut Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      {/* Row 2: 5 Category Lifecycle Donut Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {lifecycleCards.map((card) => (
           <CategoryLifecycleCard key={card.title} {...card} />
         ))}
       </div>
 
-      {/* Row 2: Daily Activity Velocity + 3-Tier Approval Funnel */}
+      {/* Row 3: Form Category + 3-Tier Approval Funnel + Approval Timeline */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <PanelCard
-          className="lg:col-span-7"
+          className="lg:col-span-4"
+          title="Form Category"
+          icon={<PieChartIcon className="h-4 w-4 text-[#8B1E3F]" />}
+        >
+          {categoryData.length === 0 ? (
+            <EmptyPanel message="No category records available." />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-2">
+              <div className="relative w-full">
+                <ChartContainer
+                  config={categoryChartConfig}
+                  className="aspect-auto h-[168px] w-full"
+                >
+                  <PieChart>
+                    <ChartTooltip
+                      content={
+                        <ChartTooltipContent
+                          nameKey="name"
+                          formatter={(value, name, item) => (
+                            <div className="flex w-full items-center justify-between gap-3">
+                              <span className="text-slate-600">{name}</span>
+                              <span className="font-mono font-semibold text-slate-900">
+                                {value} ({item?.payload?.pct ?? 0}%)
+                              </span>
+                            </div>
+                          )}
+                        />
+                      }
+                    />
+                    <Pie
+                      data={categoryData}
+                      dataKey="count"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={48}
+                      outerRadius={74}
+                      paddingAngle={3}
+                      cornerRadius={categoryData.length > 1 ? 5 : 0}
+                      stroke="#FFFFFF"
+                      strokeWidth={2}
+                    >
+                      {categoryData.map((c) => (
+                        <Cell key={c.name} fill={c.fill} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ChartContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-xl font-bold text-slate-800">
+                    {entries.length}
+                  </span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    Total Logs
+                  </span>
+                </div>
+              </div>
+
+              <div className="mx-auto grid w-fit grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-1.5 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2 text-[11px]">
+                {categoryData.map((c) => (
+                  <Fragment key={c.name}>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: c.fill }}
+                      />
+                      <span className="font-semibold text-slate-700">
+                        {c.name}
+                      </span>
+                    </span>
+                    <span className="font-mono text-[10.5px] font-bold tabular-nums text-slate-800">
+                      {c.count}{" "}
+                      <span className="font-normal text-slate-500">
+                        ({c.pct}%)
+                      </span>
+                    </span>
+                    {c.issues > 0 ? (
+                      <span className="justify-self-end rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-amber-800">
+                        {c.issues} {c.issues === 1 ? "issue" : "issues"}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+          )}
+        </PanelCard>
+
+        <PanelCard
+          className="lg:col-span-4"
+          title="3-Tier Approval Funnel"
+          icon={<Layers className="h-4 w-4 text-[#8B1E3F]" />}
+        >
+          {levelData.every(
+            (d) => d.approved + d.inProgress + d.rejected === 0
+          ) ? (
+            <EmptyPanel message="No level-wise actions recorded." />
+          ) : (
+            <div className="flex h-full flex-col justify-between gap-2.5">
+              <div className="flex flex-col gap-2.5">
+                {(() => {
+                  const maxStageTotal = Math.max(
+                    1,
+                    ...levelData.map(
+                      (x) => x.approved + x.inProgress + x.rejected
+                    )
+                  );
+                  return levelData.map((d, idx) => {
+                    const total = d.approved + d.inProgress + d.rejected;
+                    const widthPct = Math.max(
+                      18,
+                      Math.round((total / maxStageTotal) * 100)
+                    );
+                    const apprRate = total
+                      ? Math.round((d.approved / total) * 100)
+                      : 0;
+                    const apprW = total ? (d.approved / total) * 100 : 0;
+                    const progW = total ? (d.inProgress / total) * 100 : 0;
+                    const rejW = total ? (d.rejected / total) * 100 : 0;
+
+                    return (
+                      <div
+                        key={d.level}
+                        className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5"
+                      >
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="grid h-5 w-5 place-items-center rounded-full bg-[#8B1E3F]/10 text-[10px] font-bold text-[#8B1E3F]">
+                              L{idx + 1}
+                            </span>
+                            <span className="text-xs font-bold text-slate-800">
+                              {d.level}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px]">
+                            <span className="font-mono font-bold text-slate-700">
+                              {total}
+                            </span>
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                              {apprRate}% appr
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200/70">
+                          <div
+                            className="flex h-full overflow-hidden rounded-full transition-all"
+                            style={{ width: `${widthPct}%` }}
+                          >
+                            {apprW > 0 && (
+                              <div
+                                title={`Approved: ${d.approved}`}
+                                className="h-full bg-emerald-600"
+                                style={{ width: `${apprW}%` }}
+                              />
+                            )}
+                            {progW > 0 && (
+                              <div
+                                title={`In Progress: ${d.inProgress}`}
+                                className="h-full bg-blue-600"
+                                style={{ width: `${progW}%` }}
+                              />
+                            )}
+                            {rejW > 0 && (
+                              <div
+                                title={`Rejected: ${d.rejected}`}
+                                className="h-full bg-red-600"
+                                style={{ width: `${rejW}%` }}
+                              />
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-1.5 flex items-center justify-between text-[10.5px] text-slate-500">
+                          <span>
+                            Approved:{" "}
+                            <strong className="text-emerald-700">
+                              {d.approved}
+                            </strong>
+                          </span>
+                          <span>
+                            In Progress:{" "}
+                            <strong className="text-blue-700">
+                              {d.inProgress}
+                            </strong>
+                          </span>
+                          <span>
+                            Rejected:{" "}
+                            <strong className="text-red-600">
+                              {d.rejected}
+                            </strong>
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+
+              <div className="flex items-center justify-center gap-4 text-[10.5px] text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2 w-2 rounded-full bg-emerald-600" />
+                  Approved
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2 w-2 rounded-full bg-blue-600" />
+                  In Progress
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2 w-2 rounded-full bg-red-600" />
+                  Rejected
+                </span>
+              </div>
+            </div>
+          )}
+        </PanelCard>
+
+        <PanelCard
+          className="lg:col-span-4"
+          title="Approval Timeline"
+          icon={<Timer className="h-4 w-4 text-[#8B1E3F]" />}
+        >
+          {turnaroundStats.total === 0 ? (
+            <EmptyPanel message="No turnaround dates recorded." />
+          ) : (
+            <div className="flex h-full flex-col justify-between gap-2">
+              <ResponsiveContainer width="100%" height={175}>
+                <BarChart
+                  data={turnaroundStats.buckets}
+                  margin={{ top: 6, right: 6, left: -20, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#E2E8F0"
+                  />
+                  <XAxis
+                    dataKey="axis"
+                    interval={0}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 10, fill: "#334155" }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 10, fill: "#64748B" }}
+                  />
+                  <Tooltip<number, string>
+                    labelFormatter={(_label, payload) =>
+                      payload?.[0]?.payload?.label ?? ""
+                    }
+                    formatter={(value, _name, item) => [
+                      `${value} logs (${item?.payload?.pct ?? 0}%)`,
+                      "Count",
+                    ]}
+                    contentStyle={{
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      borderRadius: "8px",
+                      border: "1px solid #E2E8F0",
+                      padding: "5px 9px",
+                      boxShadow: "0 4px 14px rgba(0,0,0,0.1)",
+                    }}
+                  />
+                  <Bar dataKey="count" radius={6} barSize={24}>
+                    {turnaroundStats.buckets.map((b) => (
+                      <Cell key={b.label} fill={b.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-slate-600">
+                {turnaroundStats.buckets.map((b) => (
+                  <span key={b.label} className="inline-flex items-center gap-1">
+                    <i
+                      className="inline-block h-2 w-2 rounded-full"
+                      style={{ backgroundColor: b.fill }}
+                    />
+                    <span>{b.label}</span>
+                    <strong className="font-mono font-bold tabular-nums text-slate-800">
+                      {b.count}
+                    </strong>
+                  </span>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 border-t border-slate-100 pt-2 text-center text-[10px]">
+                {turnaroundStats.tiers.map((t) => (
+                  <div
+                    key={t.label}
+                    className="rounded-md bg-slate-50 px-1.5 py-1"
+                  >
+                    <span className="block font-medium text-slate-500">
+                      {t.label}
+                    </span>
+                    <strong className="font-mono font-bold tabular-nums text-slate-800">
+                      {t.avg}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </PanelCard>
+      </div>
+
+      {/* Row 4: Contractor Compliance Donuts + Form activity */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <PanelCard
+          className="lg:col-span-6"
+          title="Contractor Compliance"
+          icon={<Briefcase className="h-4 w-4 text-[#8B1E3F]" />}
+        >
+          {contractorData.length === 0 ? (
+            <EmptyPanel message="No contractor activity recorded." />
+          ) : (
+            <div className="grid h-full min-h-[290px] grid-cols-1 content-stretch gap-2 sm:grid-cols-2 md:grid-cols-3">
+              {contractorData.map((c) => (
+                <ContractorDonutTile
+                  key={c.contractor}
+                  contractor={c.contractor}
+                  projects={c.projects}
+                  approved={c.approved}
+                  pending={c.pending}
+                  rejected={c.rejected}
+                />
+              ))}
+            </div>
+          )}
+        </PanelCard>
+
+        <PanelCard
+          className="lg:col-span-6"
+          title="Form activity"
+          icon={<FileText className="h-4 w-4 text-[#8B1E3F]" />}
+        >
+          {formTitleData.length === 0 ? (
+            <EmptyPanel message="No form activity recorded." />
+          ) : (
+            <div className="flex h-full min-h-[290px] flex-col justify-between gap-2.5">
+              {(() => {
+                const maxFormTotal = Math.max(
+                  1,
+                  ...formTitleData.map((f) => f.total)
+                );
+                return formTitleData.map((f) => {
+                  const barW = Math.max(
+                    8,
+                    Math.round((f.total / maxFormTotal) * 100)
+                  );
+                  const aW = f.total ? (f.approved / f.total) * 100 : 0;
+                  const sW = f.total ? (f.submitted / f.total) * 100 : 0;
+                  const rW = f.total ? (f.rejected / f.total) * 100 : 0;
+                  return (
+                    <div
+                      key={f.fullTitle}
+                      title={`${f.fullTitle}: ${f.approved} Approved · ${f.submitted} Submitted · ${f.rejected} Rejected`}
+                      className="flex flex-col gap-1"
+                    >
+                      <span className="truncate text-[11px] font-semibold text-slate-700">
+                        {f.shortTitle}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <div className="h-2.5 min-w-[100px] flex-1 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="flex h-full overflow-hidden rounded-full"
+                            style={{ width: `${barW}%` }}
+                          >
+                            {aW > 0 && (
+                              <div
+                                title={`Approved: ${f.approved}`}
+                                className="h-full bg-emerald-600"
+                                style={{ width: `${aW}%` }}
+                              />
+                            )}
+                            {sW > 0 && (
+                              <div
+                                title={`Submitted: ${f.submitted}`}
+                                className="h-full bg-blue-600"
+                                style={{ width: `${sW}%` }}
+                              />
+                            )}
+                            {rW > 0 && (
+                              <div
+                                title={`Rejected: ${f.rejected}`}
+                                className="h-full bg-red-600"
+                                style={{ width: `${rW}%` }}
+                              />
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2 text-[10px] text-slate-600">
+                          <span className="inline-flex items-center gap-1">
+                            <i className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                            <span>Approved</span>
+                            <strong className="font-mono tabular-nums text-emerald-700">
+                              {f.approved}
+                            </strong>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <i className="inline-block h-1.5 w-1.5 rounded-full bg-blue-600" />
+                            <span>Submitted</span>
+                            <strong className="font-mono tabular-nums text-blue-700">
+                              {f.submitted}
+                            </strong>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <i className="inline-block h-1.5 w-1.5 rounded-full bg-red-600" />
+                            <span>Rejected</span>
+                            <strong className="font-mono tabular-nums text-red-700">
+                              {f.rejected}
+                            </strong>
+                          </span>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-slate-800">
+                            Total {f.total}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </PanelCard>
+      </div>
+
+      {/* Row 5: Daily Activity Velocity + PMC Compliance Performance */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <PanelCard
+          className="lg:col-span-6"
           title="Daily Workflow Activity & Issues Trend"
-          subtitle="Chronological Approved, Submitted, Rejected actions & Issues Raised"
           icon={<TrendingUp className="h-4 w-4 text-[#8B1E3F]" />}
         >
           {dailyTrendData.length === 0 ? (
@@ -638,7 +1086,7 @@ export function SummaryAnalytics({
           ) : (
             <ChartContainer
               config={trendConfig}
-              className="aspect-auto h-[240px] w-full"
+              className="aspect-auto h-[255px] w-full"
             >
               <ComposedChart
                 data={dailyTrendData}
@@ -667,19 +1115,21 @@ export function SummaryAnalytics({
                   dataKey="approved"
                   stackId="a"
                   fill="var(--color-approved)"
+                  radius={4}
                   barSize={24}
                 />
                 <Bar
                   dataKey="submitted"
                   stackId="a"
                   fill="var(--color-submitted)"
+                  radius={4}
                   barSize={24}
                 />
                 <Bar
                   dataKey="rejected"
                   stackId="a"
                   fill="var(--color-rejected)"
-                  radius={[4, 4, 0, 0]}
+                  radius={4}
                   barSize={24}
                 />
                 <Line
@@ -687,6 +1137,8 @@ export function SummaryAnalytics({
                   dataKey="issues"
                   stroke="var(--color-issues)"
                   strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   dot={{ r: 3.5, fill: "#D97706" }}
                 />
               </ComposedChart>
@@ -695,554 +1147,77 @@ export function SummaryAnalytics({
         </PanelCard>
 
         <PanelCard
-          className="lg:col-span-5"
-          title="3-Tier Approval Funnel"
-          subtitle="Level-wise status across PMC, PGMC & APCRDA"
-          icon={<Layers className="h-4 w-4 text-[#8B1E3F]" />}
-        >
-          {levelData.every(
-            (d) => d.approved + d.inProgress + d.rejected === 0
-          ) ? (
-            <EmptyPanel message="No level-wise actions recorded." />
-          ) : (
-            <ChartContainer
-              config={levelConfig}
-              className="aspect-auto h-[240px] w-full"
-            >
-              <BarChart
-                data={levelData}
-                margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#E2E8F0"
-                />
-                <XAxis
-                  dataKey="level"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: "#334155", fontWeight: 600 }}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: "#64748B" }}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Bar
-                  dataKey="approved"
-                  fill="var(--color-approved)"
-                  radius={[4, 4, 0, 0]}
-                  barSize={22}
-                />
-                <Bar
-                  dataKey="inProgress"
-                  fill="var(--color-inProgress)"
-                  radius={[4, 4, 0, 0]}
-                  barSize={22}
-                />
-                <Bar
-                  dataKey="rejected"
-                  fill="var(--color-rejected)"
-                  radius={[4, 4, 0, 0]}
-                  barSize={22}
-                />
-              </BarChart>
-            </ChartContainer>
-          )}
-        </PanelCard>
-      </div>
-
-      {/* Row 3: E&S Category Donut + Top Active Projects + PMC Performance */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <PanelCard
-          className="lg:col-span-4"
-          title="Safeguard Category Distribution"
-          subtitle="Entries & flagged issues by E&S category"
-          icon={<PieChartIcon className="h-4 w-4 text-[#8B1E3F]" />}
-        >
-          {categoryData.length === 0 ? (
-            <EmptyPanel message="No category records available." />
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              <div className="relative">
-                <ChartContainer
-                  config={categoryChartConfig}
-                  className="aspect-auto h-[180px] w-full"
-                >
-                  <PieChart>
-                    <ChartTooltip
-                      content={
-                        <ChartTooltipContent
-                          nameKey="name"
-                          formatter={(value, name, item) => (
-                            <div className="flex w-full items-center justify-between gap-3">
-                              <span className="text-slate-600">{name}</span>
-                              <span className="font-mono font-semibold text-slate-900">
-                                {value} ({item?.payload?.pct ?? 0}%)
-                              </span>
-                            </div>
-                          )}
-                        />
-                      }
-                    />
-                    <Pie
-                      data={categoryData}
-                      dataKey="count"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={48}
-                      outerRadius={74}
-                      paddingAngle={3}
-                      stroke="#FFFFFF"
-                      strokeWidth={2}
-                    >
-                      {categoryData.map((c) => (
-                        <Cell key={c.name} fill={c.fill} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ChartContainer>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-xl font-bold text-slate-800">
-                    {entries.length}
-                  </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                    Total Logs
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-1.5">
-                {categoryData.map((c) => (
-                  <div
-                    key={c.name}
-                    className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-[11px]"
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-sm"
-                        style={{ backgroundColor: c.fill }}
-                      />
-                      <span className="truncate font-medium text-slate-700">
-                        {c.name}
-                      </span>
-                    </span>
-                    <span className="ml-1 shrink-0 font-mono font-bold text-slate-800">
-                      {c.count}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </PanelCard>
-
-        <PanelCard
-          className="lg:col-span-4"
-          title="Top Active Projects"
-          subtitle="Highest overall form & approval volume"
-          icon={<Activity className="h-4 w-4 text-[#8B1E3F]" />}
-        >
-          {topProjectsData.length === 0 ? (
-            <EmptyPanel message="No active project activity." />
-          ) : (
-            <ChartContainer
-              config={projectConfig}
-              className="aspect-auto h-[250px] w-full"
-            >
-              <BarChart
-                data={topProjectsData}
-                layout="vertical"
-                margin={{ top: 4, right: 12, left: 4, bottom: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  horizontal={false}
-                  stroke="#E2E8F0"
-                />
-                <XAxis
-                  type="number"
-                  allowDecimals={false}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10, fill: "#64748B" }}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="project"
-                  width={82}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: "#334155" }}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Bar
-                  dataKey="approved"
-                  stackId="p"
-                  fill="var(--color-approved)"
-                  barSize={15}
-                />
-                <Bar
-                  dataKey="inProgress"
-                  stackId="p"
-                  fill="var(--color-inProgress)"
-                  barSize={15}
-                />
-                <Bar
-                  dataKey="rejected"
-                  stackId="p"
-                  fill="var(--color-rejected)"
-                  radius={[0, 4, 4, 0]}
-                  barSize={15}
-                />
-              </BarChart>
-            </ChartContainer>
-          )}
-        </PanelCard>
-
-        <PanelCard
-          className="lg:col-span-4"
+          className="lg:col-span-6"
           title="PMC Compliance Performance"
-          subtitle="Approved, pending & rejected forms by PMC"
           icon={<ShieldCheck className="h-4 w-4 text-[#8B1E3F]" />}
         >
           {pmcData.length === 0 ? (
             <EmptyPanel message="No PMC activity recorded." />
           ) : (
-            <ChartContainer
-              config={pmcConfig}
-              className="aspect-auto h-[250px] w-full"
-            >
-              <BarChart
-                data={pmcData}
-                layout="vertical"
-                margin={{ top: 4, right: 12, left: 4, bottom: 0 }}
+            <div className="overflow-x-auto pb-1">
+              <ChartContainer
+                config={pmcConfig}
+                className="aspect-auto h-[255px] w-full"
+                style={{
+                  minWidth:
+                    pmcData.length > 11
+                      ? `${pmcData.length * 44}px`
+                      : undefined,
+                }}
               >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  horizontal={false}
-                  stroke="#E2E8F0"
-                />
-                <XAxis
-                  type="number"
-                  allowDecimals={false}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10, fill: "#64748B" }}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="pmc"
-                  width={96}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: "#334155" }}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Bar
-                  dataKey="approved"
-                  stackId="m"
-                  fill="var(--color-approved)"
-                  barSize={15}
-                />
-                <Bar
-                  dataKey="pending"
-                  stackId="m"
-                  fill="var(--color-pending)"
-                  barSize={15}
-                />
-                <Bar
-                  dataKey="rejected"
-                  stackId="m"
-                  fill="var(--color-rejected)"
-                  radius={[0, 4, 4, 0]}
-                  barSize={15}
-                />
-              </BarChart>
-            </ChartContainer>
-          )}
-        </PanelCard>
-      </div>
-
-      {/* Row 4: Contractor Performance + Form Title Breakdown + Cumulative Growth */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <PanelCard
-          className="lg:col-span-4"
-          title="Contractor Compliance Activity"
-          subtitle="Approved, in-progress & rejected forms by contractor"
-          icon={<Briefcase className="h-4 w-4 text-[#8B1E3F]" />}
-        >
-          {contractorData.length === 0 ? (
-            <EmptyPanel message="No contractor activity recorded." />
-          ) : (
-            <ChartContainer
-              config={projectConfig}
-              className="aspect-auto h-[250px] w-full"
-            >
-              <BarChart
-                data={contractorData}
-                layout="vertical"
-                margin={{ top: 4, right: 12, left: 4, bottom: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  horizontal={false}
-                  stroke="#E2E8F0"
-                />
-                <XAxis
-                  type="number"
-                  allowDecimals={false}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10, fill: "#64748B" }}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="contractor"
-                  width={84}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: "#334155" }}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Bar
-                  dataKey="approved"
-                  stackId="c"
-                  fill="var(--color-approved)"
-                  barSize={15}
-                />
-                <Bar
-                  dataKey="inProgress"
-                  stackId="c"
-                  fill="var(--color-inProgress)"
-                  barSize={15}
-                />
-                <Bar
-                  dataKey="rejected"
-                  stackId="c"
-                  fill="var(--color-rejected)"
-                  radius={[0, 4, 4, 0]}
-                  barSize={15}
-                />
-              </BarChart>
-            </ChartContainer>
-          )}
-        </PanelCard>
-
-        <PanelCard
-          className="lg:col-span-4"
-          title="Activity by E&S Form Type"
-          subtitle="Submissions, approvals & rejections per form title"
-          icon={<FileText className="h-4 w-4 text-[#8B1E3F]" />}
-        >
-          {formTitleData.length === 0 ? (
-            <EmptyPanel message="No form activity recorded." />
-          ) : (
-            <ChartContainer
-              config={trendConfig}
-              className="aspect-auto h-[250px] w-full"
-            >
-              <BarChart
-                data={formTitleData}
-                layout="vertical"
-                margin={{ top: 4, right: 12, left: 4, bottom: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  horizontal={false}
-                  stroke="#E2E8F0"
-                />
-                <XAxis
-                  type="number"
-                  allowDecimals={false}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10, fill: "#64748B" }}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="shortTitle"
-                  width={102}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: "#334155" }}
-                />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(_, payload) =>
-                        payload?.[0]?.payload?.fullTitle ?? ""
-                      }
-                    />
-                  }
-                />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Bar
-                  dataKey="approved"
-                  stackId="f"
-                  fill="var(--color-approved)"
-                  barSize={15}
-                />
-                <Bar
-                  dataKey="submitted"
-                  stackId="f"
-                  fill="var(--color-submitted)"
-                  barSize={15}
-                />
-                <Bar
-                  dataKey="rejected"
-                  stackId="f"
-                  fill="var(--color-rejected)"
-                  radius={[0, 4, 4, 0]}
-                  barSize={15}
-                />
-              </BarChart>
-            </ChartContainer>
-          )}
-        </PanelCard>
-
-        <PanelCard
-          className="lg:col-span-4"
-          title="Cumulative Workflow Growth"
-          subtitle={
-            minDate && maxDate
-              ? `Running totals (${formatShortDate(minDate)} – ${formatShortDate(maxDate)})`
-              : "Running cumulative approvals & submissions"
-          }
-          icon={<AreaChartIcon className="h-4 w-4 text-[#8B1E3F]" />}
-        >
-          {cumulativeTrendData.length === 0 ? (
-            <EmptyPanel message="No cumulative trend data." />
-          ) : (
-            <ChartContainer
-              config={cumulativeConfig}
-              className="aspect-auto h-[250px] w-full"
-            >
-              <AreaChart
-                data={cumulativeTrendData}
-                margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#E2E8F0"
-                />
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10, fill: "#64748B" }}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 10, fill: "#64748B" }}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Area
-                  type="monotone"
-                  dataKey="cumSubmitted"
-                  stroke="var(--color-cumSubmitted)"
-                  fill="var(--color-cumSubmitted)"
-                  fillOpacity={0.14}
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="cumApproved"
-                  stroke="var(--color-cumApproved)"
-                  fill="var(--color-cumApproved)"
-                  fillOpacity={0.18}
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="cumRejected"
-                  stroke="var(--color-cumRejected)"
-                  fill="var(--color-cumRejected)"
-                  fillOpacity={0.12}
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ChartContainer>
-          )}
-        </PanelCard>
-      </div>
-
-      {/* Row 5: 4 Executive Insight Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              L3 Final Closure Rate
-            </span>
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-50 text-emerald-700">
-              <Award className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-2">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xl font-bold text-emerald-700 tabular-nums">
-                {insights.closureRate}%
-              </span>
-              <span className="text-[11px] text-slate-500">
-                {kpis.finalL3Approvals} / {kpis.totalCreated} forms
-              </span>
+                <BarChart
+                  data={pmcData}
+                  margin={{ top: 8, right: 8, left: -14, bottom: 16 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#E2E8F0"
+                  />
+                  <XAxis
+                    dataKey="pmc"
+                    tickLine={false}
+                    axisLine={false}
+                    interval={0}
+                    angle={-25}
+                    textAnchor="end"
+                    height={46}
+                    tick={{ fontSize: 10, fill: "#334155" }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 10, fill: "#64748B" }}
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Bar
+                    dataKey="approved"
+                    stackId="m"
+                    fill="var(--color-approved)"
+                    radius={4}
+                    barSize={18}
+                  />
+                  <Bar
+                    dataKey="pending"
+                    stackId="m"
+                    fill="var(--color-pending)"
+                    radius={4}
+                    barSize={18}
+                  />
+                  <Bar
+                    dataKey="rejected"
+                    stackId="m"
+                    fill="var(--color-rejected)"
+                    radius={4}
+                    barSize={18}
+                  />
+                </BarChart>
+              </ChartContainer>
             </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-emerald-600 transition-all"
-                style={{ width: `${Math.min(100, insights.closureRate)}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <InsightCard
-          label="Top Contractor (Approvals)"
-          headline={insights.topContractor?.contractor ?? "—"}
-          detail={
-            insights.topContractor
-              ? `${insights.topContractor.approved} approvals across ${insights.topContractor.projects} projects`
-              : "No contractor approvals yet"
-          }
-          icon={<Briefcase className="h-4 w-4" />}
-          iconTone="bg-blue-50 text-blue-700"
-        />
-
-        <InsightCard
-          label="Highest Volume PMC"
-          headline={insights.topPmc?.pmc ?? "—"}
-          detail={
-            insights.topPmc
-              ? `${insights.topPmc.approved} approved · ${insights.topPmc.pending} pending`
-              : "No PMC activity yet"
-          }
-          icon={<ShieldCheck className="h-4 w-4" />}
-          iconTone="bg-[#8B1E3F]/10 text-[#8B1E3F]"
-        />
-
-        <InsightCard
-          label="Primary Issue Driver"
-          headline={insights.topIssueCat?.name ?? "—"}
-          detail={
-            insights.topIssueCat
-              ? `${insights.topIssueCat.issues} issues across ${insights.topIssueCat.count} entries`
-              : "No issues raised"
-          }
-          icon={<AlertTriangle className="h-4 w-4" />}
-          iconTone="bg-amber-50 text-amber-700"
-        />
+          )}
+        </PanelCard>
       </div>
     </div>
   );
@@ -1251,7 +1226,7 @@ export function SummaryAnalytics({
 function MetricCard({
   label,
   value,
-  badge,
+  legend,
   icon,
   accent,
   iconTone,
@@ -1259,7 +1234,7 @@ function MetricCard({
 }: {
   label: string;
   value: number;
-  badge: string;
+  legend: { label: string; value: number; color: string }[];
   icon: React.ReactNode;
   accent: string;
   iconTone: string;
@@ -1289,9 +1264,23 @@ function MetricCard({
         <p className={cn("text-2xl font-bold leading-none tabular-nums", valueTone)}>
           {value.toLocaleString()}
         </p>
-        <p className="mt-1.5 truncate text-[11px] font-medium text-slate-500">
-          {badge}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10.5px] text-slate-600">
+          {legend.map((item) => (
+            <span
+              key={item.label}
+              className="inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <i
+                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: item.color }}
+              />
+              <span>{item.label}:</span>
+              <strong className="font-mono font-bold tabular-nums text-slate-800">
+                {item.value.toLocaleString()}
+              </strong>
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -1299,14 +1288,12 @@ function MetricCard({
 
 function PanelCard({
   title,
-  subtitle,
   icon,
   action,
   className,
   children,
 }: {
   title: string;
-  subtitle: string;
   icon: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
@@ -1322,10 +1309,7 @@ function PanelCard({
       <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
         <div className="flex min-w-0 items-center gap-2">
           {icon}
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-bold text-slate-800">{title}</h3>
-            <p className="truncate text-[11px] text-slate-500">{subtitle}</p>
-          </div>
+          <h3 className="truncate text-sm font-bold text-slate-800">{title}</h3>
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -1338,44 +1322,6 @@ function EmptyPanel({ message }: { message: string }) {
   return (
     <div className="grid h-[220px] place-items-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 p-4 text-center text-xs text-slate-400">
       {message}
-    </div>
-  );
-}
-
-function InsightCard({
-  label,
-  headline,
-  detail,
-  icon,
-  iconTone,
-}: {
-  label: string;
-  headline: string;
-  detail: string;
-  icon: React.ReactNode;
-  iconTone: string;
-}) {
-  return (
-    <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-          {label}
-        </span>
-        <span
-          className={cn(
-            "grid h-7 w-7 shrink-0 place-items-center rounded-lg",
-            iconTone
-          )}
-        >
-          {icon}
-        </span>
-      </div>
-      <div className="mt-2">
-        <p className="truncate text-base font-bold text-slate-800">
-          {headline}
-        </p>
-        <p className="mt-1 truncate text-[11px] text-slate-500">{detail}</p>
-      </div>
     </div>
   );
 }
@@ -1439,6 +1385,7 @@ function CategoryLifecycleCard({
               startAngle={90}
               endAngle={-270}
               paddingAngle={nonZero.length > 1 ? 2 : 0}
+              cornerRadius={nonZero.length > 1 ? 4 : 0}
               stroke="#FFFFFF"
               strokeWidth={1.5}
             >
@@ -1501,6 +1448,114 @@ function CategoryLifecycleCard({
         <p className="mt-0.5 text-base font-extrabold leading-tight tabular-nums text-[#7C2D12]">
           {pending.toLocaleString()}
         </p>
+      </div>
+    </div>
+  );
+}
+
+function ContractorDonutTile({
+  contractor,
+  projects,
+  approved,
+  pending,
+  rejected,
+}: {
+  contractor: string;
+  projects: number;
+  approved: number;
+  pending: number;
+  rejected: number;
+}) {
+  const total = approved + pending + rejected;
+  const pct = total > 0 ? Math.round((approved / total) * 100) : 0;
+
+  const segments = [
+    { name: "Approved", value: approved, color: "#059669" },
+    { name: "Pending", value: pending, color: "#D97706" },
+    { name: "Rejected", value: rejected, color: "#DC2626" },
+  ];
+
+  const nonZero = segments.filter((s) => s.value > 0);
+  const chartData =
+    nonZero.length > 0
+      ? nonZero
+      : [{ name: "Empty", value: 1, color: "#E2E8F0" }];
+
+  return (
+    <div
+      title={`${contractor} (${projects} project${projects === 1 ? "" : "s"}): ${approved} Approved · ${pending} Pending · ${rejected} Rejected`}
+      className="flex min-h-[96px] items-center gap-4 rounded-xl border border-slate-100 bg-slate-50/70 px-2 py-2.5 transition hover:border-[#8B1E3F]/25 hover:bg-white"
+    >
+      <div className="relative h-[70px] w-[70px] shrink-0">
+        <PieChart width={70} height={70}>
+          <Pie
+            data={chartData}
+            dataKey="value"
+            nameKey="name"
+            cx="50%"
+            cy="50%"
+            innerRadius={21}
+            outerRadius={32}
+            startAngle={90}
+            endAngle={-270}
+            paddingAngle={nonZero.length > 1 ? 3 : 0}
+            cornerRadius={nonZero.length > 1 ? 4 : 0}
+            stroke="#FFFFFF"
+            strokeWidth={1.5}
+            isAnimationActive={false}
+          >
+            {chartData.map((entry) => (
+              <Cell key={entry.name} fill={entry.color} />
+            ))}
+          </Pie>
+          {nonZero.length > 0 && (
+            <Tooltip
+              wrapperStyle={{ zIndex: 40 }}
+              formatter={(value: number, name: string) => {
+                const segPct =
+                  total > 0 ? Math.round((value / total) * 100) : 0;
+                return [`${value.toLocaleString()} (${segPct}%)`, name];
+              }}
+              contentStyle={{
+                fontSize: "10.5px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "1px solid #E2E8F0",
+                padding: "4px 8px",
+                boxShadow: "0 4px 14px rgba(0,0,0,0.1)",
+              }}
+            />
+          )}
+        </PieChart>
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-extrabold tabular-nums text-slate-800">
+          {pct}%
+        </span>
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="truncate text-[11px] font-bold text-slate-800">
+          {contractor}
+        </span>
+
+        <div className="flex flex-col gap-1 text-[9px]">
+          {segments.map((s) => (
+            <div
+              key={s.name}
+              className="flex items-center gap-1 leading-tight"
+            >
+              <span className="flex min-w-0 items-center gap-1 text-slate-600">
+                <i
+                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: s.color }}
+                />
+                <span className="truncate">{s.name}:</span>
+              </span>
+              <span className="shrink-0 font-mono font-bold tabular-nums text-slate-800">
+                {s.value}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

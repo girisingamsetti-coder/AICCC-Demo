@@ -24,6 +24,45 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import {
+  sortRows,
+  toggleSortState,
+  type SortState,
+} from "@/lib/table-sort";
+import { SortIcon } from "@/components/dashboard/sort-icon";
+
+type DrilldownSortKey =
+  | "sno"
+  | "project"
+  | "teamMember"
+  | "category"
+  | "formTitle"
+  | "formId"
+  | "createdDate"
+  | "actionDate"
+  | "level"
+  | "action"
+  | "issues"
+  | "remarks";
+
+const DRILLDOWN_COLUMNS: {
+  key: DrilldownSortKey;
+  label: string;
+  align?: "center" | "left";
+}[] = [
+  { key: "sno", label: "S.No", align: "center" },
+  { key: "project", label: "Project Name" },
+  { key: "teamMember", label: "Team Member" },
+  { key: "category", label: "Category" },
+  { key: "formTitle", label: "Sub-Category / Form Title" },
+  { key: "formId", label: "Form ID", align: "center" },
+  { key: "createdDate", label: "Created Date", align: "center" },
+  { key: "actionDate", label: "Action Date", align: "center" },
+  { key: "level", label: "Level", align: "center" },
+  { key: "action", label: "Action", align: "center" },
+  { key: "issues", label: "Issues", align: "center" },
+  { key: "remarks", label: "Remarks" },
+];
 
 export interface SummaryCellSelection {
   projectName: string | null; // null = TOTAL across filtered projects
@@ -60,6 +99,10 @@ export function SummaryDrilldownWizard({
   const [step, setStep] = useState<1 | 2>(1);
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [sort, setSort] = useState<SortState<DrilldownSortKey>>({
+    key: null,
+    dir: "asc",
+  });
 
   // Reset wizard step & search whenever a new cell is opened
   const selectionKey = selection
@@ -116,11 +159,35 @@ export function SummaryDrilldownWizard({
     );
   }, [matchingRecords, query]);
 
+  const indexedRecords = useMemo(
+    () => searchedRecords.map((row, idx) => ({ row, sno: idx + 1 })),
+    [searchedRecords]
+  );
+
+  const sortedRecords = useMemo(
+    () =>
+      sortRows(indexedRecords, sort, {
+        sno: (x) => x.sno,
+        project: (x) => x.row["Project Name"],
+        teamMember: (x) => x.row["Team Member"],
+        category: (x) => x.row.Category,
+        formTitle: (x) => x.row["Sub-Category / Form Title"],
+        formId: (x) => x.row["Form ID"],
+        createdDate: (x) => x.row["Created Date"],
+        actionDate: (x) => x.row["Action Date"],
+        level: (x) => x.row["Action Level"],
+        action: (x) => x.row["Action (Approved / Rejected)"],
+        issues: (x) => parseInt(x.row["Issues Raised"] || "0", 10) || 0,
+        remarks: (x) => x.row.Remarks,
+      }),
+    [indexedRecords, sort]
+  );
+
   const safeIdx = Math.min(
     selectedIdx,
-    Math.max(0, searchedRecords.length - 1)
+    Math.max(0, sortedRecords.length - 1)
   );
-  const activeRecord = searchedRecords[safeIdx] ?? null;
+  const activeRecord = sortedRecords[safeIdx]?.row ?? null;
 
   function handleInspectRecord(idx: number) {
     setSelectedIdx(idx);
@@ -131,7 +198,7 @@ export function SummaryDrilldownWizard({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] w-[95vw] max-w-[1100px] flex-col gap-0 overflow-hidden border-[#8B1E3F]/20 p-0 sm:max-w-[1100px]">
+      <DialogContent className="flex max-h-[90vh] w-[97vw] max-w-[1640px] flex-col gap-0 overflow-hidden border-[#8B1E3F]/20 p-0 sm:max-w-[1640px]">
         {/* Wizard Header */}
         <DialogHeader className="shrink-0 border-b border-slate-200 bg-[#FDF6EE] px-5 py-3.5 text-left">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
@@ -194,7 +261,7 @@ export function SummaryDrilldownWizard({
               onClick={() => {
                 if (searchedRecords.length > 0) setStep(2);
               }}
-              disabled={searchedRecords.length === 0}
+              disabled={sortedRecords.length === 0}
               className={cn(
                 "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
                 step === 2
@@ -246,7 +313,7 @@ export function SummaryDrilldownWizard({
                 </span>
                 <button
                   type="button"
-                  disabled={searchedRecords.length === 0}
+                  disabled={sortedRecords.length === 0}
                   onClick={() => {
                     const headers = [
                       "S.No",
@@ -263,7 +330,7 @@ export function SummaryDrilldownWizard({
                       "Issues Raised",
                       "Remarks",
                     ];
-                    const rows = searchedRecords.map((r, i) => ({
+                    const rows = sortedRecords.map(({ row: r }, i) => ({
                       "S.No": String(i + 1),
                       "Project Name": r["Project Name"],
                       "Team Member": r["Team Member"],
@@ -297,52 +364,34 @@ export function SummaryDrilldownWizard({
 
             {/* Step 1 Records Table */}
             <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-white">
-              <table className="w-full border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-left text-[11.5px]">
                 <thead className="sticky top-0 z-10 bg-[#8B1E3F] text-white">
                   <tr>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 text-center font-semibold">
-                      S.No
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 font-semibold">
-                      Project Name
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 font-semibold">
-                      Team Member
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 font-semibold">
-                      Category
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 font-semibold">
-                      Sub-Category / Form Title
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 text-center font-semibold">
-                      Form ID
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 text-center font-semibold">
-                      Created Date
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 text-center font-semibold">
-                      Action Date
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 text-center font-semibold">
-                      Level
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 text-center font-semibold">
-                      Action
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 text-center font-semibold">
-                      Issues
-                    </th>
-                    <th className="whitespace-nowrap border-r border-white/20 px-2.5 py-2 font-semibold">
-                      Remarks
-                    </th>
-                    <th className="whitespace-nowrap px-2.5 py-2 text-center font-semibold">
+                    {DRILLDOWN_COLUMNS.map((col) => (
+                      <th
+                        key={col.key}
+                        onClick={() => {
+                          setSort((s) => toggleSortState(s, col.key));
+                          setSelectedIdx(0);
+                        }}
+                        className={cn(
+                          "cursor-pointer whitespace-nowrap border-r border-white/20 px-2 py-2 font-semibold select-none hover:bg-[#7A1A37]",
+                          col.align === "center" && "text-center"
+                        )}
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          {col.label}
+                          <SortIcon active={sort.key === col.key} dir={sort.dir} />
+                        </span>
+                      </th>
+                    ))}
+                    <th className="whitespace-nowrap px-2 py-2 text-center font-semibold">
                       Details
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {searchedRecords.length === 0 ? (
+                  {sortedRecords.length === 0 ? (
                     <tr>
                       <td
                         colSpan={13}
@@ -352,7 +401,7 @@ export function SummaryDrilldownWizard({
                       </td>
                     </tr>
                   ) : (
-                    searchedRecords.map((row, idx) => {
+                    sortedRecords.map(({ row, sno }, idx) => {
                       const actLower = (
                         row["Action (Approved / Rejected)"] || ""
                       ).toLowerCase();
@@ -364,38 +413,38 @@ export function SummaryDrilldownWizard({
                           onClick={() => handleInspectRecord(idx)}
                           className="cursor-pointer border-b border-slate-100 transition hover:bg-[#FDF6EE]/60"
                         >
-                          <td className="px-2.5 py-2 text-center font-semibold text-slate-400">
-                            {idx + 1}
+                          <td className="px-2 py-2 text-center font-semibold text-slate-400">
+                            {sno}
                           </td>
-                          <td className="max-w-[170px] truncate px-2.5 py-2 font-medium text-slate-800">
+                          <td className="max-w-[130px] truncate px-2 py-2 font-medium text-slate-800">
                             {row["Project Name"]}
                           </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-slate-600">
+                          <td className="whitespace-nowrap px-2 py-2 text-slate-600">
                             {row["Team Member"] || "-"}
                           </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
+                          <td className="whitespace-nowrap px-2 py-2">
                             <span className="rounded bg-[#FDF0DC] px-1.5 py-0.5 text-[10px] font-medium text-[#8B1E3F]">
                               {row.Category}
                             </span>
                           </td>
-                          <td className="max-w-[200px] truncate px-2.5 py-2 text-slate-600">
+                          <td className="max-w-[165px] truncate px-2 py-2 text-slate-600">
                             {row["Sub-Category / Form Title"]}
                           </td>
-                          <td className="px-2.5 py-2 text-center font-mono text-[10px] text-slate-600">
+                          <td className="whitespace-nowrap px-2 py-2 text-center font-mono text-[10px] text-slate-600">
                             {row["Form ID"]}
                           </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-center text-slate-500">
+                          <td className="whitespace-nowrap px-2 py-2 text-center text-slate-500">
                             {row["Created Date"]}
                           </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-center text-slate-500">
+                          <td className="whitespace-nowrap px-2 py-2 text-center text-slate-500">
                             {row["Action Date"] || "-"}
                           </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-center">
+                          <td className="whitespace-nowrap px-2 py-2 text-center">
                             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
                               {row["Action Level"]}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-center">
+                          <td className="whitespace-nowrap px-2 py-2 text-center">
                             <span
                               className={cn(
                                 "rounded-full px-2 py-0.5 text-[10px] font-semibold",
@@ -409,7 +458,7 @@ export function SummaryDrilldownWizard({
                               {row["Action (Approved / Rejected)"]}
                             </span>
                           </td>
-                          <td className="px-2.5 py-2 text-center">
+                          <td className="px-2 py-2 text-center">
                             {issues > 0 ? (
                               <span className="inline-flex items-center gap-0.5 font-semibold text-red-600">
                                 <AlertTriangle className="h-3 w-3" />
@@ -419,10 +468,10 @@ export function SummaryDrilldownWizard({
                               <span className="text-slate-300">0</span>
                             )}
                           </td>
-                          <td className="max-w-[160px] truncate px-2.5 py-2 text-slate-500">
+                          <td className="max-w-[130px] truncate px-2 py-2 text-slate-500">
                             {row.Remarks || "-"}
                           </td>
-                          <td className="px-2.5 py-2 text-center">
+                          <td className="px-2 py-2 text-center">
                             <button
                               type="button"
                               onClick={(e) => {
@@ -451,7 +500,7 @@ export function SummaryDrilldownWizard({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                      Record {safeIdx + 1} of {searchedRecords.length}
+                      Record {safeIdx + 1} of {sortedRecords.length}
                     </p>
                     <h4 className="text-base font-bold text-[#8B1E3F]">
                       {activeRecord["Project Name"]} · {activeRecord["Form ID"]}
@@ -544,10 +593,10 @@ export function SummaryDrilldownWizard({
                 </button>
                 <button
                   type="button"
-                  disabled={safeIdx >= searchedRecords.length - 1}
+                  disabled={safeIdx >= sortedRecords.length - 1}
                   onClick={() =>
                     setSelectedIdx(
-                      Math.min(searchedRecords.length - 1, safeIdx + 1)
+                      Math.min(sortedRecords.length - 1, safeIdx + 1)
                     )
                   }
                   className="flex h-8 items-center gap-1 rounded-lg bg-[#8B1E3F] px-3 text-xs font-semibold text-white transition hover:bg-[#7A1A37] disabled:cursor-not-allowed disabled:opacity-40"

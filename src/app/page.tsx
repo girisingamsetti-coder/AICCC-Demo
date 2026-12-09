@@ -3,11 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Clock } from "lucide-react";
 import { SiteHeader } from "@/components/dashboard/site-header";
-import { ModuleTabs, type MenuKey } from "@/components/dashboard/module-tabs";
 import { SidebarNav, SIDEBAR_ITEMS } from "@/components/dashboard/sidebar-nav";
-import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { SummaryView } from "@/components/dashboard/summary-view";
-import { EntryLogView } from "@/components/dashboard/entrylog-view";
 import { RfiChecklistView } from "@/components/dashboard/rfi-checklist-view";
 import { LoginScreen } from "@/components/dashboard/login-screen";
 import type { ExcelData, EntryLogRow } from "@/lib/types";
@@ -15,26 +12,13 @@ import type { ExcelData, EntryLogRow } from "@/lib/types";
 export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSidebarId, setActiveSidebarId] = useState("ens-dashboard");
-  const [active, setActive] = useState<MenuKey>("dashboard");
   const [data, setData] = useState<ExcelData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Login state — when null, show login screen; when set, show app
   const [loggedInUser, setLoggedInUser] = useState<string | null>(null);
-  // Lifted state — persists across tab switches so locally-added entries
-  // and deletions are not lost when the user navigates to Summary and back.
-  const [localEntries, setLocalEntries] = useState<EntryLogRow[]>([]);
-  const [deletedServerIdx, setDeletedServerIdx] = useState<Set<number>>(
-    new Set()
-  );
-  // Lifted UI state — date range filter (Summary) and pagination (Entry Log)
-  // persist across tab switches instead of resetting on remount.
-  const [dashboardDateFrom, setDashboardDateFrom] = useState("");
-  const [dashboardDateTo, setDashboardDateTo] = useState("");
   const [summaryDateFrom, setSummaryDateFrom] = useState("");
   const [summaryDateTo, setSummaryDateTo] = useState("");
-  const [entryLogPage, setEntryLogPage] = useState(1);
-  const [entryLogPageSize, setEntryLogPageSize] = useState(20);
 
   useEffect(() => {
     let mounted = true;
@@ -46,8 +30,6 @@ export default function Home() {
         const json = await res.json();
         if (mounted && json.success) {
           setData(json.data);
-          setDashboardDateFrom((prev) => prev || json.data.minDate || "");
-          setDashboardDateTo((prev) => prev || json.data.maxDate || "");
           setSummaryDateFrom((prev) => prev || json.data.minDate || "");
           setSummaryDateTo((prev) => prev || json.data.maxDate || "");
         } else if (mounted) {
@@ -64,15 +46,9 @@ export default function Home() {
     };
   }, []);
 
-  // Combine server entries (excluding deleted) + locally added entries
-  // so both the Summary and Daily Entry Log reflect the same data.
   const combinedEntries: EntryLogRow[] = useMemo(() => {
-    if (!data) return localEntries;
-    const keptServer = data.entries.filter(
-      (_, idx) => !deletedServerIdx.has(idx)
-    );
-    return [...localEntries, ...keptServer];
-  }, [data, localEntries, deletedServerIdx]);
+    return data?.entries ?? [];
+  }, [data]);
 
   // Recalculate the date range to include locally added entries
   // so the Summary's date filter can cover them.
@@ -94,11 +70,6 @@ export default function Home() {
 
   function handleSidebarSelect(itemId: string) {
     setActiveSidebarId(itemId);
-  }
-
-  function handleModuleTabSelect(tab: MenuKey) {
-    setActive(tab);
-    setActiveSidebarId("ens-dashboard");
   }
 
   const isEsDashboard = activeSidebarId === "ens-dashboard";
@@ -152,25 +123,15 @@ export default function Home() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          {/* Horizontal module tabs (shown ONLY in E&S Dashboard menu) */}
-          {isEsDashboard && (
-            <div className="shrink-0">
-              <ModuleTabs active={active} onSelect={handleModuleTabSelect} />
-            </div>
-          )}
-
           {/* Main content */}
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               className={
                 isEsRfi
                   ? "min-h-0 flex-1 overflow-y-auto bg-[#FDF6F4] p-4 sm:p-5"
-                  : isEsDashboard &&
-                      (active === "dashboard" || active === "summary")
+                  : isEsDashboard
                     ? "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-5"
-                    : isEsDashboard
-                      ? "min-h-0 flex-1 overflow-hidden p-4 sm:p-6"
-                      : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
+                    : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
               }
             >
               {error ? (
@@ -209,83 +170,28 @@ export default function Home() {
                     </button>
                   </div>
                 </div>
-              ) : active === "dashboard" ? (
-                <DashboardView
-                  projects={data?.projects ?? []}
-                  entries={combinedEntries}
-                  rawServerEntries={data?.entries ?? []}
-                  entryLogHeaders={data?.entryLogHeaders ?? []}
-                  localEntries={localEntries}
-                  setLocalEntries={setLocalEntries}
-                  deletedServerIdx={deletedServerIdx}
-                  setDeletedServerIdx={setDeletedServerIdx}
-                  entryLogPage={entryLogPage}
-                  onEntryLogPageChange={setEntryLogPage}
-                  entryLogPageSize={entryLogPageSize}
-                  onEntryLogPageSizeChange={setEntryLogPageSize}
-                  minDate={effectiveDateRange.min || data?.minDate || ""}
-                  maxDate={effectiveDateRange.max || data?.maxDate || ""}
-                  loading={loading}
-                  dateFrom={dashboardDateFrom}
-                  dateTo={dashboardDateTo}
-                  onDateFromChange={setDashboardDateFrom}
-                  onDateToChange={setDashboardDateTo}
-                  onNavigate={handleModuleTabSelect}
-                />
-              ) : active === "summary" ? (
-                data ? (
-                  <SummaryView
-                    key="summary-loaded"
-                    projects={data.projects}
-                    entries={combinedEntries}
-                    defaultDate={todayStr}
-                    minDate={effectiveDateRange.min || data.minDate}
-                    maxDate={effectiveDateRange.max || data.maxDate}
-                    loading={loading}
-                    dateFrom={summaryDateFrom}
-                    dateTo={summaryDateTo}
-                    onDateFromChange={setSummaryDateFrom}
-                    onDateToChange={setSummaryDateTo}
-                  />
-                ) : (
-                  <SummaryView
-                    projects={[]}
-                    entries={[]}
-                    defaultDate=""
-                    minDate=""
-                    maxDate=""
-                    loading={loading}
-                  />
-                )
               ) : data ? (
-                <EntryLogView
-                  headers={data.entryLogHeaders}
-                  entries={data.entries}
+                <SummaryView
+                  key="summary-loaded"
                   projects={data.projects}
+                  entries={combinedEntries}
+                  defaultDate={todayStr}
+                  minDate={effectiveDateRange.min || data.minDate}
+                  maxDate={effectiveDateRange.max || data.maxDate}
                   loading={loading}
-                  localEntries={localEntries}
-                  setLocalEntries={setLocalEntries}
-                  deletedServerIdx={deletedServerIdx}
-                  setDeletedServerIdx={setDeletedServerIdx}
-                  currentPage={entryLogPage}
-                  onPageChange={setEntryLogPage}
-                  pageSize={entryLogPageSize}
-                  onPageSizeChange={setEntryLogPageSize}
+                  dateFrom={summaryDateFrom}
+                  dateTo={summaryDateTo}
+                  onDateFromChange={setSummaryDateFrom}
+                  onDateToChange={setSummaryDateTo}
                 />
               ) : (
-                <EntryLogView
-                  headers={[]}
-                  entries={[]}
+                <SummaryView
                   projects={[]}
+                  entries={[]}
+                  defaultDate=""
+                  minDate=""
+                  maxDate=""
                   loading={loading}
-                  localEntries={localEntries}
-                  setLocalEntries={setLocalEntries}
-                  deletedServerIdx={deletedServerIdx}
-                  setDeletedServerIdx={setDeletedServerIdx}
-                  currentPage={entryLogPage}
-                  onPageChange={setEntryLogPage}
-                  pageSize={entryLogPageSize}
-                  onPageSizeChange={setEntryLogPageSize}
                 />
               )}
             </div>

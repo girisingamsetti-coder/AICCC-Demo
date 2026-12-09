@@ -30,10 +30,10 @@ export function SummaryView({
   onDateFromChange,
   onDateToChange,
 }: Props) {
-  const [internalFrom, setInternalFrom] = useState("");
-  const [internalTo, setInternalTo] = useState("");
-  const dateFrom = controlledFrom ?? internalFrom;
-  const dateTo = controlledTo ?? internalTo;
+  const [internalFrom, setInternalFrom] = useState<string | null>(null);
+  const [internalTo, setInternalTo] = useState<string | null>(null);
+  const dateFrom = controlledFrom ?? internalFrom ?? minDate;
+  const dateTo = controlledTo ?? internalTo ?? maxDate;
   const setDateFrom = (d: string) => {
     if (onDateFromChange) onDateFromChange(d);
     else setInternalFrom(d);

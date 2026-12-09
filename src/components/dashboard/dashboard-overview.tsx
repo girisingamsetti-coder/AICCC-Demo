@@ -299,6 +299,7 @@ function DonutKpiCard({
               startAngle={90}
               endAngle={-270}
               paddingAngle={hasData && chartData.length > 1 ? 2 : 0}
+              cornerRadius={hasData && chartData.length > 1 ? 4 : 0}
               stroke="none"
             >
               {chartData.map((entry) => (

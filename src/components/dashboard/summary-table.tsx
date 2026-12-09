@@ -10,6 +10,50 @@ import {
   type SummaryCellSelection,
 } from "@/components/dashboard/summary-drilldown-wizard";
 import { cn } from "@/lib/utils";
+import {
+  sortRows,
+  toggleSortState,
+  type SortState,
+} from "@/lib/table-sort";
+import { SortIcon } from "@/components/dashboard/sort-icon";
+
+type SummarySortKey =
+  | "projectName"
+  | "contractor"
+  | "pmc"
+  | "l1a"
+  | "l1r"
+  | "l1p"
+  | "l2a"
+  | "l2r"
+  | "l2p"
+  | "l3a"
+  | "l3r"
+  | "l3p"
+  | "cumAppr"
+  | "cumRej"
+  | "cumPend"
+  | "lastActivityDate"
+  | "todayActivityStatus";
+
+const SUMMARY_SUB_HEADERS: {
+  key: SummarySortKey;
+  label: string;
+  extraClass?: string;
+}[] = [
+  { key: "l1a", label: "Approved" },
+  { key: "l1r", label: "Rejected" },
+  { key: "l1p", label: "In Progress" },
+  { key: "l2a", label: "Approved" },
+  { key: "l2r", label: "Rejected" },
+  { key: "l2p", label: "In Progress" },
+  { key: "l3a", label: "Approved" },
+  { key: "l3r", label: "Rejected" },
+  { key: "l3p", label: "In Progress" },
+  { key: "cumAppr", label: "Approved", extraClass: "border-l" },
+  { key: "cumRej", label: "Rejected" },
+  { key: "cumPend", label: "Pending" },
+];
 
 interface SummaryTableProps {
   projects: Project[];
@@ -56,6 +100,10 @@ export function SummaryTable({
   const [internalContractor, setInternalContractor] = useState("all");
   const [internalPmc, setInternalPmc] = useState("all");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortState<SummarySortKey>>({
+    key: null,
+    dir: "asc",
+  });
 
   // Drill-down wizard state
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -99,6 +147,35 @@ export function SummaryTable({
       return okProject && okContractor && okPmc && okQuery;
     });
   }, [computed, projectFilter, contractorFilter, pmcFilter, query]);
+
+  const sorted = useMemo(
+    () =>
+      sortRows(filtered, sort, {
+        projectName: (r) => r.projectName,
+        contractor: (r) => r.contractor,
+        pmc: (r) => r.pmc,
+        l1a: (r) => r.lvl1ApprOnDate,
+        l1r: (r) => r.lvl1RejOnDate,
+        l1p: (r) => r.lvl1ProgressOnDate,
+        l2a: (r) => r.lvl2ApprOnDate,
+        l2r: (r) => r.lvl2RejOnDate,
+        l2p: (r) => r.lvl2ProgressOnDate,
+        l3a: (r) => r.lvl3ApprOnDate,
+        l3r: (r) => r.lvl3RejOnDate,
+        l3p: (r) => r.lvl3ProgressOnDate,
+        cumAppr: (r) =>
+          r.lvl1ApprOnDate + r.lvl2ApprOnDate + r.lvl3ApprOnDate,
+        cumRej: (r) =>
+          r.lvl1RejOnDate + r.lvl2RejOnDate + r.lvl3RejOnDate,
+        cumPend: (r) =>
+          r.lvl1ProgressOnDate +
+          r.lvl2ProgressOnDate +
+          r.lvl3ProgressOnDate,
+        lastActivityDate: (r) => r.lastActivityDate,
+        todayActivityStatus: (r) => r.todayActivityStatus,
+      }),
+    [filtered, sort]
+  );
 
   const filteredProjectNames = useMemo(
     () => new Set(filtered.map((r) => r.projectName)),
@@ -205,7 +282,7 @@ export function SummaryTable({
                 "Last Activity Date",
                 "Today's Status",
               ];
-              const excelRows = filtered.map((r) => ({
+              const excelRows = sorted.map((r) => ({
                 "Project Name": r.projectName,
                 Contractor: r.contractor,
                 PMC: r.pmc,
@@ -262,22 +339,38 @@ export function SummaryTable({
               <tr className="bg-[#8B1E3F] text-white">
                 <th
                   rowSpan={2}
-                  className="sticky left-0 z-40 border-r border-white/20 px-2 py-2 text-center align-middle font-semibold"
+                  onClick={() =>
+                    setSort((s) => toggleSortState(s, "projectName"))
+                  }
+                  className="sticky left-0 z-40 cursor-pointer border-r border-white/20 px-2 py-2 text-center align-middle font-semibold select-none hover:bg-[#7A1A37]"
                   style={{ backgroundColor: "#8B1E3F" }}
                 >
-                  Project Name
+                  <span className="inline-flex items-center gap-1">
+                    Project Name
+                    <SortIcon active={sort.key === "projectName"} dir={sort.dir} />
+                  </span>
                 </th>
                 <th
                   rowSpan={2}
-                  className="border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+                  onClick={() =>
+                    setSort((s) => toggleSortState(s, "contractor"))
+                  }
+                  className="cursor-pointer border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold select-none hover:bg-[#7A1A37]"
                 >
-                  Contractor
+                  <span className="inline-flex items-center gap-1">
+                    Contractor
+                    <SortIcon active={sort.key === "contractor"} dir={sort.dir} />
+                  </span>
                 </th>
                 <th
                   rowSpan={2}
-                  className="border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+                  onClick={() => setSort((s) => toggleSortState(s, "pmc"))}
+                  className="cursor-pointer border-r border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold select-none hover:bg-[#7A1A37]"
                 >
-                  PMC
+                  <span className="inline-flex items-center gap-1">
+                    PMC
+                    <SortIcon active={sort.key === "pmc"} dir={sort.dir} />
+                  </span>
                 </th>
                 <th
                   colSpan={3}
@@ -305,56 +398,52 @@ export function SummaryTable({
                 </th>
                 <th
                   rowSpan={2}
-                  className="border-l border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+                  onClick={() =>
+                    setSort((s) => toggleSortState(s, "lastActivityDate"))
+                  }
+                  className="cursor-pointer border-l border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold select-none hover:bg-[#7A1A37]"
                 >
-                  Last Activity
+                  <span className="inline-flex items-center gap-1">
+                    Last Activity
+                    <SortIcon
+                      active={sort.key === "lastActivityDate"}
+                      dir={sort.dir}
+                    />
+                  </span>
                 </th>
                 <th
                   rowSpan={2}
-                  className="border-l border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold"
+                  onClick={() =>
+                    setSort((s) => toggleSortState(s, "todayActivityStatus"))
+                  }
+                  className="cursor-pointer border-l border-white/20 bg-[#8B1E3F] px-2 py-1.5 text-center align-middle font-semibold select-none hover:bg-[#7A1A37]"
                 >
-                  Today&apos;s Status
+                  <span className="inline-flex items-center gap-1">
+                    Today&apos;s Status
+                    <SortIcon
+                      active={sort.key === "todayActivityStatus"}
+                      dir={sort.dir}
+                    />
+                  </span>
                 </th>
               </tr>
               {/* Sub header row */}
               <tr className="bg-[#7A1A37] text-white">
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Approved
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Rejected
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  In Progress
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Approved
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Rejected
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  In Progress
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Approved
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Rejected
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  In Progress
-                </th>
-                {/* Cumulative Status: Approved, Rejected, Pending */}
-                <th className="border-l border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Approved
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Rejected
-                </th>
-                <th className="border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium">
-                  Pending
-                </th>
+                {SUMMARY_SUB_HEADERS.map((col) => (
+                  <th
+                    key={col.key}
+                    onClick={() => setSort((s) => toggleSortState(s, col.key))}
+                    className={cn(
+                      "cursor-pointer border-r border-white/20 bg-[#7A1A37] px-2 py-1.5 text-center font-medium select-none hover:bg-[#6A1630]",
+                      col.extraClass
+                    )}
+                  >
+                    <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                      {col.label}
+                      <SortIcon active={sort.key === col.key} dir={sort.dir} />
+                    </span>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -368,7 +457,7 @@ export function SummaryTable({
                     ))}
                   </tr>
                 ))
-              ) : filtered.length === 0 ? (
+              ) : sorted.length === 0 ? (
                 <tr>
                   <td
                     colSpan={17}
@@ -378,7 +467,7 @@ export function SummaryTable({
                   </td>
                 </tr>
               ) : (
-                filtered.map((row, idx) => {
+                sorted.map((row, idx) => {
                   const cumAppr =
                     row.lvl1ApprOnDate +
                     row.lvl2ApprOnDate +
