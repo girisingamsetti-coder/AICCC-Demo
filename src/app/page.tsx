@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Clock } from "lucide-react";
 import { SiteHeader } from "@/components/dashboard/site-header";
 import { SidebarNav, SIDEBAR_ITEMS } from "@/components/dashboard/sidebar-nav";
@@ -11,16 +11,53 @@ import { CctvReportView } from "@/components/dashboard/cctv-report-view";
 import { LoginScreen } from "@/components/dashboard/login-screen";
 import type { ExcelData, EntryLogRow } from "@/lib/types";
 
+const AUTH_STORAGE_KEY = "aiccc_logged_in_user";
+const ACTIVE_TAB_STORAGE_KEY = "aiccc_active_sidebar_id";
+const STORAGE_EVENT = "aiccc-storage-change";
+
+const emptySubscribe = () => () => {};
+
+function subscribeToStorage(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(STORAGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(STORAGE_EVENT, callback);
+  };
+}
+
+function readStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activeSidebarId, setActiveSidebarId] = useState("ens-dashboard");
   const [data, setData] = useState<ExcelData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // Login state — when null, show login screen; when set, show app
-  const [loggedInUser, setLoggedInUser] = useState<string | null>(null);
   const [summaryDateFrom, setSummaryDateFrom] = useState("");
   const [summaryDateTo, setSummaryDateTo] = useState("");
+
+  // Persist login session and active sidebar tab across hard refreshes without SSR mismatch
+  const authReady = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const loggedInUser = useSyncExternalStore(
+    subscribeToStorage,
+    () => readStorage(AUTH_STORAGE_KEY),
+    () => null
+  );
+  const activeSidebarId = useSyncExternalStore(
+    subscribeToStorage,
+    () => readStorage(ACTIVE_TAB_STORAGE_KEY) || "ens-dashboard",
+    () => "ens-dashboard"
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -71,7 +108,31 @@ export default function Home() {
   const todayStr = new Date().toISOString().slice(0, 10);
 
   function handleSidebarSelect(itemId: string) {
-    setActiveSidebarId(itemId);
+    try {
+      window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, itemId);
+      window.dispatchEvent(new Event(STORAGE_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleLogin(userName: string) {
+    try {
+      window.localStorage.setItem(AUTH_STORAGE_KEY, userName);
+      window.dispatchEvent(new Event(STORAGE_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleLogout() {
+    try {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+      window.localStorage.removeItem(ACTIVE_TAB_STORAGE_KEY);
+      window.dispatchEvent(new Event(STORAGE_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   const isEsDashboard = activeSidebarId === "ens-dashboard";
@@ -97,11 +158,14 @@ export default function Home() {
     return findLabel(SIDEBAR_ITEMS) ?? "Module";
   }, [activeSidebarId]);
 
+  // Wait for client session check before rendering LoginScreen to avoid flash on refresh
+  if (!authReady) {
+    return <div className="h-screen bg-[#F7F8FA]" />;
+  }
+
   // Show login screen when not logged in
   if (!loggedInUser) {
-    return (
-      <LoginScreen onLogin={(userName) => setLoggedInUser(userName)} />
-    );
+    return <LoginScreen onLogin={handleLogin} />;
   }
 
   return (
@@ -111,7 +175,7 @@ export default function Home() {
         <SiteHeader
           loggedInUser={loggedInUser}
           onLogin={() => {}}
-          onLogout={() => setLoggedInUser(null)}
+          onLogout={handleLogout}
           onToggleSidebar={() => setSidebarOpen((o) => !o)}
         />
       </div>
