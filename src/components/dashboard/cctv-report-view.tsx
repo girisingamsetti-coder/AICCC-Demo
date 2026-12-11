@@ -550,7 +550,7 @@ export function CctvReportView() {
   function exportReportCsv() {
     const { ds, SL, parsedRows } = reportData;
     const NM: Record<string, string> = { A: "Active", I: "Inactive" };
-    const G1 = ["S.No", "Project Name", "Availability", "Camera Name"];
+    const G1 = ["S.No", "Project", "Availability", "Camera"];
     const G3 = [
       "Last Status",
       "Monitored Days",
@@ -611,7 +611,7 @@ export function CctvReportView() {
 
   function exportCameraStatusCsv() {
     const header = [
-      "#",
+      "S.No",
       "Project",
       "Camera",
       "Type",
@@ -790,9 +790,9 @@ export function CctvReportView() {
             <tr>
               {[
                 "S.No",
-                "Project Name",
+                "Project",
                 "Availability",
-                "Camera Name",
+                "Camera",
                 "Last Status",
                 "Monitored Days",
                 "Inactive Days",
@@ -1259,11 +1259,20 @@ export function CctvReportView() {
                           dataKey="value"
                           nameKey="name"
                           cx="50%"
-                          cy="50%"
-                          innerRadius="62%"
-                          outerRadius="86%"
-                          paddingAngle={2}
-                          strokeWidth={2}
+                          cy="48%"
+                          innerRadius="60%"
+                          outerRadius="84%"
+                          paddingAngle={
+                            doughnutData.filter((d) => d.value > 0).length > 1
+                              ? 4
+                              : 0
+                          }
+                          cornerRadius={
+                            doughnutData.filter((d) => d.value > 0).length > 1
+                              ? 8
+                              : 0
+                          }
+                          strokeWidth={0}
                         >
                           {doughnutData.map((entry) => (
                             <Cell key={entry.name} fill={entry.color} />
@@ -1277,11 +1286,11 @@ export function CctvReportView() {
                           }}
                         />
                         <Legend
-                          verticalAlign="top"
-                          height={28}
-                          iconType="square"
+                          verticalAlign="bottom"
+                          height={30}
+                          iconType="circle"
                           iconSize={10}
-                          wrapperStyle={{ fontSize: 11 }}
+                          wrapperStyle={{ fontSize: 12, paddingTop: 4 }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -1770,7 +1779,7 @@ export function CctvReportView() {
                     <thead>
                       <tr>
                         {[
-                          "#",
+                          "S.No",
                           "Project",
                           "Camera",
                           "Type",
