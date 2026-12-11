@@ -87,19 +87,34 @@ function countAtSlot(
 
 function dayStatus(c: CctvReportCamera, date: string): string {
   const s = (c.log[date] || "").replace(/-/g, "");
-  return s ? s.slice(-1) : "-";
-}
-
-function countTransitions(s: string): number {
-  let t = 0;
-  let prev = "";
-  for (const x of s) {
-    if (x !== "-") {
-      if (prev && x !== prev) t++;
-      prev = x;
+  if (!s) return "-";
+  let active = 0;
+  let total = 0;
+  for (const ch of s) {
+    if (ch === "A") {
+      active++;
+      total++;
+    } else if (ch === "I") {
+      total++;
     }
   }
-  return t;
+  if (!total) return "-";
+  // Daily status is Inactive when uptime is strictly below 50% for that day
+  return active * 2 < total ? "I" : "A";
+}
+
+function countDayStatuses(
+  cams: CctvReportCamera[],
+  date: string
+): [number, number] {
+  let a = 0;
+  let b = 0;
+  for (const c of cams) {
+    const x = dayStatus(c, date);
+    if (x === "A") a++;
+    else if (x === "I") b++;
+  }
+  return [a, b];
 }
 
 function pct(a: number, b: number): number | null {
@@ -227,7 +242,6 @@ export function CctvReportView() {
   );
   const [repType, setRepType] = useState<"all" | "PTZ" | "Bullet">("all");
   const [repStatus, setRepStatus] = useState<"all" | "A" | "I" | "NA">("all");
-  const [repFreqFail, setRepFreqFail] = useState<"all" | "Yes" | "No">("all");
   const [detailExpandedDate, setDetailExpandedDate] = useState<string | null>(
     null
   );
@@ -383,11 +397,7 @@ export function CctvReportView() {
       if (!hasReadingsOnDate(dataset, d)) {
         return { day: d.slice(0, 2), fullDate: d, uptime: null };
       }
-      const [p, q] = countAtSlot(
-        availableCameras,
-        d,
-        lastSlotForDate(availableCameras, d)
-      );
+      const [p, q] = countDayStatuses(availableCameras, d);
       return { day: d.slice(0, 2), fullDate: d, uptime: pct(p, q) };
     });
 
@@ -479,7 +489,7 @@ export function CctvReportView() {
     );
     const dayCounts = ds.map((d) =>
       hasReadingsOnDate(dataset, d)
-        ? countAtSlot(availableCameras, d, lastSlotForDate(availableCameras, d))
+        ? countDayStatuses(availableCameras, d)
         : ([0, 0] as [number, number])
     );
 
@@ -505,16 +515,8 @@ export function CctvReportView() {
         const ia = st.filter((x) => x === "I").length;
         let cd = 0;
         for (let k = m - 1; k >= 0 && st[k] === "I"; k--) cd++;
-        const ff =
-          !na &&
-          (ia >= 3 || dw.some((d) => countTransitions(c.log[d] || "") >= 3));
         const up = na || !m ? "" : `${Math.round(((m - ia) / m) * 100)}%`;
-        return { c, na, st, m, ia, cd, ff, up };
-      })
-      .filter((row) => {
-        if (repFreqFail === "all") return true;
-        if (row.na) return false;
-        return repFreqFail === "Yes" ? row.ff : !row.ff;
+        return { c, na, st, m, ia, cd, up };
       });
 
     return { ds, SL, rows: parsedRows.map((r) => r.c), parsedRows, slotCounts, dayCounts };
@@ -523,7 +525,6 @@ export function CctvReportView() {
     dataset,
     detailExpandedDate,
     repAvail,
-    repFreqFail,
     repProject,
     repQuery,
     repStatus,
@@ -549,14 +550,13 @@ export function CctvReportView() {
   function exportReportCsv() {
     const { ds, SL, parsedRows } = reportData;
     const NM: Record<string, string> = { A: "Active", I: "Inactive" };
-    const G1 = ["S.No", "Project Name", "Camera Availability", "Camera Name"];
+    const G1 = ["S.No", "Project Name", "Availability", "Camera Name"];
     const G3 = [
-      "Latest Status",
+      "Last Status",
       "Monitored Days",
-      "Total Days Inactive",
+      "Inactive Days",
       "Consecutive Days Inactive",
       "Uptime %",
-      "Frequent Failure",
     ];
     const dayHeaders: string[] = [];
     for (const d of ds) {
@@ -571,7 +571,7 @@ export function CctvReportView() {
     const csvRows: (string | number)[][] = [header];
 
     for (const item of parsedRows) {
-      const { c, na, st, m, ia, cd, ff, up } = item;
+      const { c, na, st, m, ia, cd, up } = item;
       const dayCells: (string | number)[] = [];
       for (const d of ds) {
         dayCells.push(
@@ -597,7 +597,6 @@ export function CctvReportView() {
         na ? "NA" : ia,
         na ? "NA" : cd,
         na ? "NA" : up,
-        na ? "NA" : ff ? "Yes" : "No",
         ...dayCells,
       ]);
     }
@@ -764,19 +763,6 @@ export function CctvReportView() {
             <option value="NA">Not available</option>
           </select>
 
-          <select
-            aria-label="Filter Detailed Report by Frequent Failure"
-            value={repFreqFail}
-            onChange={(e) =>
-              setRepFreqFail(e.target.value as "all" | "Yes" | "No")
-            }
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
-          >
-            <option value="all">All Failures</option>
-            <option value="Yes">Frequent Failure: Yes</option>
-            <option value="No">Frequent Failure: No</option>
-          </select>
-
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
@@ -805,14 +791,13 @@ export function CctvReportView() {
               {[
                 "S.No",
                 "Project Name",
-                "Camera Availability",
+                "Availability",
                 "Camera Name",
-                "Latest Status",
+                "Last Status",
                 "Monitored Days",
-                "Total Days Inactive",
+                "Inactive Days",
                 "Consecutive Days Inactive",
                 "Uptime %",
-                "Frequent Failure",
               ].map((h, i) => (
                 <th
                   key={`${h}-${i}`}
@@ -878,7 +863,7 @@ export function CctvReportView() {
           </thead>
           <tbody>
             {reportData.parsedRows.map(
-              ({ c, na, st, m, ia, cd, ff, up }, idx) => (
+              ({ c, na, st, m, ia, cd, up }, idx) => (
                 <tr
                   key={`${c.sno}-${c.name}-${idx}`}
                   className="border-b border-slate-200/80 text-slate-700 odd:bg-white even:bg-[#F8FAFC] hover:bg-[#F1F5F9] [&_td]:border-r [&_td]:border-slate-200/70 [&_td:last-child]:border-r-0"
@@ -933,16 +918,6 @@ export function CctvReportView() {
                     )}
                   >
                     {na ? "NA" : up}
-                  </td>
-                  <td
-                    className={cn(
-                      "whitespace-nowrap px-3.5 py-3",
-                      na
-                        ? "text-slate-400"
-                        : ff && "font-semibold text-[#B45309]"
-                    )}
-                  >
-                    {na ? "NA" : ff ? "Yes" : "No"}
                   </td>
                   {reportData.ds.flatMap((d) => {
                     const clickable = hasReadingsOnDate(dataset, d);
@@ -1025,7 +1000,7 @@ export function CctvReportView() {
                     className="font-bold text-slate-900 [&_td]:border-r [&_td]:border-[#D5E6FA] [&_td:last-child]:border-r-0"
                   >
                     <td
-                      colSpan={10}
+                      colSpan={9}
                       style={{ bottom: bottomPx }}
                       className="sticky z-10 h-[34px] whitespace-nowrap bg-[#EBF4FF] px-3.5 text-right text-slate-900 shadow-[inset_0_1px_0_#cbd5e1]"
                     >
