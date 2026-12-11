@@ -203,7 +203,7 @@ export function SummaryDrilldownWizard({
         <DialogHeader className="shrink-0 border-b border-slate-200 bg-[#FDF6EE] px-5 py-3.5 text-left">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div>
-              <DialogTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+              <DialogTitle className="text-base font-bold text-[#8B1E3F]">
                 Summary Records Wizard
               </DialogTitle>
               <DialogDescription className="mt-0.5 text-xs text-slate-600">
@@ -430,7 +430,7 @@ export function SummaryDrilldownWizard({
                           <td className="max-w-[165px] truncate px-2 py-2 text-slate-600">
                             {row["Sub-Category / Form Title"]}
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-center font-mono text-[10px] text-slate-600">
+                          <td className="whitespace-nowrap px-2 py-2 text-center text-[10px] text-slate-600">
                             {row["Form ID"]}
                           </td>
                           <td className="whitespace-nowrap px-2 py-2 text-center text-slate-500">

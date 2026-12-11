@@ -2642,7 +2642,7 @@ function RfiCard({
             {onExportCsv && (
               <button
                 type="button"
-                title="Export CSV"
+                title="Export"
                 onClick={onExportCsv}
                 className="grid h-7 w-7 place-items-center rounded-lg border border-[#E6D9D6] bg-white text-[#333] hover:bg-[#FBE9EE]"
               >
@@ -4188,7 +4188,7 @@ function ContractorFieldWizardModalBody({
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#8D1C36] px-3 text-xs font-semibold text-white transition hover:bg-[#74152B] disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              Export CSV
+              Export
             </button>
           </div>
 
@@ -5091,7 +5091,7 @@ function QuestionNoModalBody({
             className="inline-flex items-center gap-1 rounded-lg border border-[#E6D9D6] bg-white px-2.5 py-1 text-xs font-semibold text-[#333] hover:bg-[#FBE9EE]"
           >
             <Download className="h-3.5 w-3.5" />
-            Export CSV
+            Export
           </button>
         </div>
 

@@ -117,7 +117,7 @@ export function SiteHeader({
 
           {/* Title */}
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate font-[family-name:var(--font-playfair)] text-[15px] font-bold tracking-tight text-[#8B1E3F] sm:text-[18px] lg:text-[20px]">
+            <h1 className="truncate text-[15px] font-bold tracking-tight text-[#8B1E3F] sm:text-[18px] lg:text-[20px]">
               Andhra Pradesh Capital Region Development Authority - AICCC
             </h1>
             <p className="hidden text-[10px] font-medium tracking-wide text-[#A0522D] sm:block">
@@ -238,7 +238,7 @@ export function SiteHeader({
       <Dialog open={showUpdateProfile} onOpenChange={setShowUpdateProfile}>
         <DialogContent className="max-w-[450px] border-[#8B1E3F]/15 p-0 backdrop-blur-md">
           <DialogHeader className="flex flex-row items-center justify-between border-b border-slate-200 bg-[#FDF6EE] px-5 py-3">
-            <DialogTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+            <DialogTitle className="text-base font-bold text-[#8B1E3F]">
               Update Profile
             </DialogTitle>
             <DialogDescription className="sr-only">
@@ -322,7 +322,7 @@ export function SiteHeader({
       <Dialog open={showChangePassword} onOpenChange={setShowChangePassword}>
         <DialogContent className="max-w-[450px] border-[#8B1E3F]/15 p-0 backdrop-blur-md">
           <DialogHeader className="flex flex-row items-center justify-between border-b border-slate-200 bg-[#FDF6EE] px-5 py-3">
-            <DialogTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+            <DialogTitle className="text-base font-bold text-[#8B1E3F]">
               Change Password
             </DialogTitle>
             <DialogDescription className="sr-only">

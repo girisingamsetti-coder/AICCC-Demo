@@ -3,28 +3,20 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown, KeyRound, Check } from "lucide-react";
 
-// ===== 15 Team Members =====
-export const TEAM_MEMBERS = [
-  "Pavani",
-  "Madhulika",
-  "Phani Priya",
-  "Lokesh",
-  "Bhargav",
-  "Ramakanth",
-  "Jashwanth",
-  "Venkatesh",
-  "Charan",
-  "Deepak",
-  "Naveen",
-  "Seshagiri",
-  "Hemanth",
-  "Sri Harsha",
-  "Bhanu",
+// ===== Demo Roles =====
+export const DEMO_ROLES = [
+  "Super Admin",
+  "User",
+  "Project Manager",
+  "PMC",
+  "PGMC",
+  "IT",
+  "Admin",
 ];
 
 export const DEFAULT_PASSWORD = "Admin@2026";
 
-// Convert a name to email: "Phani Priya" -> "phanipriya@aiccc.live"
+// Convert a role to email: "Project Manager" -> "projectmanager@aiccc.live"
 export function nameToEmail(name: string): string {
   return name.toLowerCase().replace(/\s+/g, "") + "@aiccc.live";
 }
@@ -32,9 +24,9 @@ export function nameToEmail(name: string): string {
 // Validate login credentials
 export function validateLogin(email: string, password: string): string | null {
   const normalizedEmail = email.trim().toLowerCase();
-  for (const member of TEAM_MEMBERS) {
-    if (nameToEmail(member) === normalizedEmail && password === DEFAULT_PASSWORD) {
-      return member; // return display name on success
+  for (const role of DEMO_ROLES) {
+    if (nameToEmail(role) === normalizedEmail && password === DEFAULT_PASSWORD) {
+      return role; // return role display name on success
     }
   }
   return null; // invalid
@@ -63,8 +55,8 @@ export function LoginScreen({ onLogin }: Props) {
     }
   }, [demoOpen]);
 
-  function handleSelectDemoUser(member: string) {
-    setEmail(nameToEmail(member));
+  function handleSelectDemoRole(role: string) {
+    setEmail(nameToEmail(role));
     setPassword(DEFAULT_PASSWORD);
     setError("");
     setDemoOpen(false);
@@ -77,22 +69,30 @@ export function LoginScreen({ onLogin }: Props) {
       setError("");
       onLogin(userName);
     } else {
-      setError("Invalid email or password. Use name@aiccc.live / Admin@2026");
+      setError("Invalid email or password. Use role@aiccc.live / Admin@2026");
     }
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
-      {/* ===== Clean background (card removed) as full background ===== */}
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#FCEBD3]">
+      {/* ===== Top official header bar ===== */}
       <img
-        src="/login-bg-clean.png"
-        alt="AICCC Login"
-        className="absolute inset-0 h-full w-full object-cover object-top"
+        src="/login-header.png"
+        alt="APCRDA - AICCC"
+        className="w-full shrink-0 object-cover object-top"
       />
 
-      {/* ===== Login form overlaid on the right side ===== */}
-      <div className="absolute right-[5%] top-[18%] z-10 w-[400px] max-w-[90vw]">
-        <form
+      {/* ===== Main skyline canvas + right-side login card ===== */}
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#FCEBD3]">
+        <img
+          src="/login-skyline.jpg?v=4k"
+          alt="Amaravati Integrated Command Control Center"
+          className="absolute inset-x-0 -top-[12%] h-[112%] w-full object-fill"
+        />
+
+        {/* ===== Login form overlaid on the right side ===== */}
+        <div className="absolute right-[5%] top-[10%] z-10 w-[400px] max-w-[90vw]">
+          <form
           onSubmit={handleSubmit}
           className="rounded-2xl p-8"
           style={{
@@ -105,7 +105,6 @@ export function LoginScreen({ onLogin }: Props) {
             <p
               className="italic"
               style={{
-                fontFamily: "'Playfair Display', Georgia, serif",
                 fontSize: "19px",
                 letterSpacing: "2px",
                 color: "#9B1B30",
@@ -116,7 +115,6 @@ export function LoginScreen({ onLogin }: Props) {
             <p
               className="font-bold"
               style={{
-                fontFamily: "'Playfair Display', Georgia, serif",
                 fontSize: "34px",
                 letterSpacing: "6px",
                 color: "#9B1B30",
@@ -138,7 +136,7 @@ export function LoginScreen({ onLogin }: Props) {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@aiccc.live"
+              placeholder="role@aiccc.live"
               className="w-full rounded-lg border border-[#b9c8e6] px-4 text-sm font-medium text-slate-700 outline-none transition focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/10"
               style={{ height: "44px", background: "#DCE6F8" }}
               required
@@ -203,30 +201,30 @@ export function LoginScreen({ onLogin }: Props) {
               <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-[#9B1B30]/20 bg-white shadow-xl">
                 <div className="flex items-center justify-between border-b border-slate-100 bg-[#FDF6EE] px-3 py-2 text-[11px]">
                   <span className="font-semibold text-[#9B1B30]">
-                    Select a demo user
+                    Select a demo role
                   </span>
-                  <span className="font-mono text-[10px] text-slate-600">
+                  <span className="text-[10px] text-slate-600">
                     Pass: {DEFAULT_PASSWORD}
                   </span>
                 </div>
-                <div className="max-h-48 overflow-y-auto py-1">
-                  {TEAM_MEMBERS.map((member) => {
-                    const memberEmail = nameToEmail(member);
+                <div className="max-h-56 overflow-y-auto py-1">
+                  {DEMO_ROLES.map((role) => {
+                    const roleEmail = nameToEmail(role);
                     const isSelected =
-                      email.trim().toLowerCase() === memberEmail;
+                      email.trim().toLowerCase() === roleEmail;
                     return (
                       <button
-                        key={member}
+                        key={role}
                         type="button"
-                        onClick={() => handleSelectDemoUser(member)}
+                        onClick={() => handleSelectDemoRole(role)}
                         className="flex w-full items-center justify-between px-3 py-2 text-left text-xs transition hover:bg-[#FDF6EE]"
                       >
                         <div className="min-w-0">
                           <p className="font-semibold text-slate-800">
-                            {member}
+                            {role}
                           </p>
-                          <p className="truncate font-mono text-[10px] text-slate-500">
-                            {memberEmail}
+                          <p className="truncate text-[10px] text-slate-500">
+                            {roleEmail}
                           </p>
                         </div>
                         {isSelected && (
@@ -239,7 +237,8 @@ export function LoginScreen({ onLogin }: Props) {
               </div>
             )}
           </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );

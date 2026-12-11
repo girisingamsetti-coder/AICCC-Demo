@@ -223,11 +223,12 @@ export function SidebarNav({
               "flex w-full items-center gap-2.5 rounded-lg px-3 text-left transition",
               depth === 0 ? "py-2.5 text-[13px]" : "py-2 text-[12.5px]",
               isLeafActive
-                ? "border-l-4 border-[#C89B3C] bg-[#8B1E3F] font-semibold text-white shadow-sm"
-                : "font-medium text-[#2A2226] hover:bg-[#F2E8E9]"
+                ? "border-l-4 border-[#C89B3C] bg-[#8B1E3F] font-bold text-white shadow-sm"
+                : "font-bold text-[#2A2226] hover:bg-[#F2E8E9]"
             )}
           >
             <Icon
+              strokeWidth={2.5}
               className={cn(
                 "h-4 w-4 shrink-0",
                 isLeafActive ? "text-white" : "text-[#8B1E3F]"
@@ -250,17 +251,17 @@ export function SidebarNav({
             depth === 0 ? "py-2.5 text-[13px]" : "py-2 text-[12.5px]",
             isExpanded || isGroupActive
               ? depth === 0
-                ? "bg-[#F3EAEB] font-semibold text-[#1F1A1C]"
-                : "font-semibold text-[#8B1E3F] hover:bg-[#F2E8E9]/70"
-              : "font-medium text-[#2A2226] hover:bg-[#F2E8E9]/70"
+                ? "bg-[#F3EAEB] font-bold text-[#1F1A1C]"
+                : "font-bold text-[#8B1E3F] hover:bg-[#F2E8E9]/70"
+              : "font-bold text-[#2A2226] hover:bg-[#F2E8E9]/70"
           )}
         >
-          <Icon className="h-4 w-4 shrink-0 text-[#8B1E3F]" />
+          <Icon strokeWidth={2.5} className="h-4 w-4 shrink-0 text-[#8B1E3F]" />
           <span className="flex-1 truncate">{item.label}</span>
           {isExpanded ? (
-            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-600" />
+            <ChevronUp strokeWidth={2.5} className="h-3.5 w-3.5 shrink-0 text-slate-600" />
           ) : (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+            <ChevronDown strokeWidth={2.5} className="h-3.5 w-3.5 shrink-0 text-slate-500" />
           )}
         </button>
 
@@ -332,7 +333,7 @@ export function SidebarNav({
                       : "text-[#8B1E3F] hover:bg-[#F2E8E9]"
                   )}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon strokeWidth={2.5} className="h-4 w-4 shrink-0" />
                 </button>
               </li>
             );

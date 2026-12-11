@@ -164,7 +164,7 @@ export default function Home() {
                     <p className="text-xs font-bold uppercase tracking-wider text-[#8B1E3F]">
                       {selectedModuleLabel}
                     </p>
-                    <h2 className="mt-1 font-[family-name:var(--font-playfair)] text-2xl font-bold text-slate-800">
+                    <h2 className="mt-1 text-2xl font-bold text-slate-800">
                       Coming Soon
                     </h2>
                     <p className="mt-2 text-xs text-slate-500">

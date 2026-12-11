@@ -16,7 +16,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download, Search } from "lucide-react";
+import {
+  Activity,
+  Building2,
+  CheckCircle2,
+  Download,
+  Search,
+  Video,
+  VideoOff,
+} from "lucide-react";
 import {
   CCTV_REPORT_DATA,
   MOCK_CCTV_REPORT_DATA,
@@ -189,7 +197,6 @@ export function CctvReportView() {
   const [useMock, setUseMock] = useState(true);
   const dataset = useMock ? MOCK_CCTV_REPORT_DATA : CCTV_REPORT_DATA;
 
-  const [tab, setTab] = useState<"dash" | "rep">("dash");
   const [selectedDate, setSelectedDate] = useState(() =>
     defaultDateForDataset(MOCK_CCTV_REPORT_DATA, getTodayLabel())
   );
@@ -201,19 +208,22 @@ export function CctvReportView() {
     return Math.max(lastSlotForDate(cams, d), 0);
   });
 
-  // Project-wise cameras filter & view mode
-  const [projFilter, setProjFilter] = useState<"all" | "ok" | "part" | "down">(
+  // Camera wise status table filters
+  const [attnQuery, setAttnQuery] = useState("");
+  const [attnProject, setAttnProject] = useState("all");
+  const [attnType, setAttnType] = useState<"all" | "PTZ" | "Bullet">("all");
+  const [attnStatus, setAttnStatus] = useState<"all" | "I" | "A">("all");
+  const [attnPattern, setAttnPattern] = useState("all");
+
+  // Detailed Report table filters
+  const [repQuery, setRepQuery] = useState("");
+  const [repProject, setRepProject] = useState("all");
+  const [repAvail, setRepAvail] = useState<"all" | "Available" | "Not Available">(
     "all"
   );
-  const [projView, setProjView] = useState<"list" | "time" | "tiles">("list");
-
-  // Needs attention table filters
-  const [attnQuery, setAttnQuery] = useState("");
-  const [attnStatus, setAttnStatus] = useState<"all" | "I" | "A">("all");
-
-  // Report tab filters
-  const [repQuery, setRepQuery] = useState("");
+  const [repType, setRepType] = useState<"all" | "PTZ" | "Bullet">("all");
   const [repStatus, setRepStatus] = useState<"all" | "A" | "I" | "NA">("all");
+  const [repFreqFail, setRepFreqFail] = useState<"all" | "Yes" | "No">("all");
 
   const availableCameras = useMemo(
     () => dataset.cameras.filter((c) => c.avail === "Available"),
@@ -281,7 +291,6 @@ export function CctvReportView() {
 
     const okProjects = projectStats.filter((x) => x.a > 0 && x.b === 0);
     const zeroProjects = projectStats.filter((x) => x.b > 0 && x.a === 0);
-    const partialProjects = projectStats.filter((x) => x.a > 0 && x.b > 0);
 
     const typeUptime = (t: "PTZ" | "Bullet") =>
       pct(
@@ -297,6 +306,16 @@ export function CctvReportView() {
 
     const repeatedDisconnects = cameraInfos.filter((r) => r.rd >= 2).length;
     const consecutiveDowntime = cameraInfos.filter((r) => r.days >= 2).length;
+    const ptzCount = availableCameras.filter(
+      (c) => cameraType(c.name) === "PTZ"
+    ).length;
+    const bulletCount = availableCameras.length - ptzCount;
+    const activePtz = cameraInfos.filter(
+      (r) => r.now === "A" && cameraType(r.c.name) === "PTZ"
+    ).length;
+    const activeBullet = cameraInfos.filter(
+      (r) => r.now === "A" && cameraType(r.c.name) === "Bullet"
+    ).length;
 
     const insights = [
       { label: "Overall Camera Availability", value: fmtPct(uptimePct), tone: "" },
@@ -350,18 +369,11 @@ export function CctvReportView() {
       return { day: d.slice(0, 2), fullDate: d, uptime: pct(p, q) };
     });
 
-    const filteredProjects = projectStats
-      .filter((x) => {
-        if (projFilter === "all") return true;
-        if (projFilter === "ok") return x.a > 0 && x.b === 0;
-        if (projFilter === "down") return x.b > 0 && x.a === 0;
-        return x.a > 0 && x.b > 0;
-      })
-      .sort(
-        (x, y) =>
-          y.b / (y.a + y.b || 1) - x.b / (x.a + x.b || 1) ||
-          x.p.sno - y.p.sno
-      );
+    const filteredProjects = [...projectStats].sort(
+      (x, y) =>
+        y.b / (y.a + y.b || 1) - x.b / (x.a + x.b || 1) ||
+        x.p.sno - y.p.sno
+    );
 
     return {
       activeCount,
@@ -369,24 +381,39 @@ export function CctvReportView() {
       availProjects,
       uptimePct,
       cameraInfos,
-      projectStats,
-      okProjects,
-      zeroProjects,
-      partialProjects,
       neverActiveCount,
+      okProjectsCount: okProjects.length,
+      zeroProjectsCount: zeroProjects.length,
+      ptzCount,
+      bulletCount,
+      activePtz,
+      activeBullet,
       insights,
       intradaySeries,
       dailySeries,
       filteredProjects,
     };
-  }, [availableCameras, dataset, projFilter, projectsGrouped, selectedDate, selectedSlot]);
+  }, [availableCameras, dataset, projectsGrouped, selectedDate, selectedSlot]);
+
+  const availProjectNames = useMemo(
+    () => Array.from(new Set(availableCameras.map((c) => c.project))),
+    [availableCameras]
+  );
+
+  const allProjectNames = useMemo(
+    () => Array.from(new Set(dataset.cameras.map((c) => c.project))),
+    [dataset]
+  );
 
   const filteredAttentionRows = useMemo(() => {
     const q = attnQuery.trim().toLowerCase();
     return dashData.cameraInfos
       .filter(
         (x) =>
+          (attnProject === "all" || x.c.project === attnProject) &&
+          (attnType === "all" || cameraType(x.c.name) === attnType) &&
           (attnStatus === "all" || x.now === attnStatus) &&
+          (attnPattern === "all" || x.pat === attnPattern) &&
           (!q || `${x.c.project} ${x.c.name}`.toLowerCase().includes(q))
       )
       .sort(
@@ -395,19 +422,16 @@ export function CctvReportView() {
           y.dn - x.dn ||
           x.c.sno - y.c.sno
       );
-  }, [attnQuery, attnStatus, dashData.cameraInfos]);
+  }, [
+    attnPattern,
+    attnProject,
+    attnQuery,
+    attnStatus,
+    attnType,
+    dashData.cameraInfos,
+  ]);
 
-  const activeTimelineSlots = useMemo(
-    () =>
-      dataset.slots
-        .map((_, k) => k)
-        .filter((k) =>
-          availableCameras.some((c) => ch0(c, selectedDate, k) !== "-")
-        ),
-    [availableCameras, dataset.slots, selectedDate]
-  );
-
-  // Report tab computed rows & CSV
+  // Detailed Report computed rows & CSV
   const reportData = useMemo(() => {
     const q = repQuery.trim().toLowerCase();
     const ds = dataset.dates;
@@ -424,16 +448,10 @@ export function CctvReportView() {
     const stat = (c: CctvReportCamera) =>
       L >= 0 ? ch0(c, selectedDate, L) : "-";
 
-    const rows = dataset.cameras.filter((c) => {
-      if (q && !`${c.project} ${c.name}`.toLowerCase().includes(q)) return false;
-      if (repStatus === "all") return true;
-      if (repStatus === "NA") return c.avail !== "Available";
-      if (repStatus === "A") return stat(c) === "A";
-      return stat(c) === "I";
-    });
-
     const slotCounts = SL.map((k) =>
-      L >= 0 ? countAtSlot(availableCameras, selectedDate, k) : ([0, 0] as [number, number])
+      L >= 0
+        ? countAtSlot(availableCameras, selectedDate, k)
+        : ([0, 0] as [number, number])
     );
     const dayCounts = ds.map((d) =>
       hasReadingsOnDate(dataset, d)
@@ -441,22 +459,67 @@ export function CctvReportView() {
         : ([0, 0] as [number, number])
     );
 
-    const parsedRows = rows.map((c) => {
-      const na = c.avail !== "Available";
-      const st = dw.map((d) => dayStatus(c, d));
-      const m = st.length;
-      const ia = st.filter((x) => x === "I").length;
-      let cd = 0;
-      for (let k = m - 1; k >= 0 && st[k] === "I"; k--) cd++;
-      const ff =
-        !na &&
-        (ia >= 3 || dw.some((d) => countTransitions(c.log[d] || "") >= 3));
-      const up = na || !m ? "" : `${Math.round(((m - ia) / m) * 100)}%`;
-      return { c, na, st, m, ia, cd, ff, up };
-    });
+    const parsedRows = dataset.cameras
+      .filter((c) => {
+        if (repProject !== "all" && c.project !== repProject) return false;
+        if (repAvail !== "all" && c.avail !== repAvail) return false;
+        if (repType !== "all") {
+          if (c.avail !== "Available" || cameraType(c.name) !== repType)
+            return false;
+        }
+        if (q && !`${c.project} ${c.name}`.toLowerCase().includes(q))
+          return false;
+        if (repStatus === "NA") return c.avail !== "Available";
+        if (repStatus === "A") return stat(c) === "A";
+        if (repStatus === "I") return stat(c) === "I";
+        return true;
+      })
+      .map((c) => {
+        const na = c.avail !== "Available";
+        const st = dw.map((d) => dayStatus(c, d));
+        const m = st.length;
+        const ia = st.filter((x) => x === "I").length;
+        let cd = 0;
+        for (let k = m - 1; k >= 0 && st[k] === "I"; k--) cd++;
+        const ff =
+          !na &&
+          (ia >= 3 || dw.some((d) => countTransitions(c.log[d] || "") >= 3));
+        const up = na || !m ? "" : `${Math.round(((m - ia) / m) * 100)}%`;
+        return { c, na, st, m, ia, cd, ff, up };
+      })
+      .filter((row) => {
+        if (repFreqFail === "all") return true;
+        if (row.na) return false;
+        return repFreqFail === "Yes" ? row.ff : !row.ff;
+      });
 
-    return { ds, SL, rows, parsedRows, slotCounts, dayCounts };
-  }, [availableCameras, dataset, repQuery, repStatus, selectedDate]);
+    return { ds, SL, rows: parsedRows.map((r) => r.c), parsedRows, slotCounts, dayCounts };
+  }, [
+    availableCameras,
+    dataset,
+    repAvail,
+    repFreqFail,
+    repProject,
+    repQuery,
+    repStatus,
+    repType,
+    selectedDate,
+  ]);
+
+  function downloadCsvRows(rows: (string | number)[][], filename: string) {
+    const csvText = rows
+      .map((r) =>
+        r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")
+      )
+      .join("\n");
+    const blob = new Blob([csvText], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   function exportReportCsv() {
     const { ds, SL, parsedRows } = reportData;
@@ -502,18 +565,73 @@ export function CctvReportView() {
       ]);
     }
 
-    const csvText = csvRows
-      .map((r) =>
-        r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")
-      )
-      .join("\n");
-    const blob = new Blob([csvText], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `CCTV_report_${selectedDate}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsvRows(csvRows, `CCTV_report_${selectedDate}.csv`);
+  }
+
+  function exportCameraStatusCsv() {
+    const header = [
+      "#",
+      "Project",
+      "Camera",
+      "Type",
+      "Status",
+      "Down since",
+      "Total down time",
+      "Uptime (day)",
+      "Consecutive days down",
+      "Pattern",
+    ];
+    const csvRows: (string | number)[][] = [
+      header,
+      ...filteredAttentionRows.map((x, idx) => [
+        idx + 1,
+        x.c.project,
+        x.c.name,
+        cameraType(x.c.name),
+        x.now === "A" ? "Active" : x.now === "I" ? "Inactive" : "No reading",
+        x.now === "I" ? dataset.slots[x.st] : "-",
+        x.dn ? `${Math.floor(x.dn / 2)}h ${(x.dn % 2) * 30}m` : "-",
+        fmtPct(x.up),
+        x.days || "-",
+        x.pat,
+      ]),
+    ];
+    downloadCsvRows(csvRows, `Camera_wise_status_${selectedDate}.csv`);
+  }
+
+  function exportProjectStatusCsv() {
+    const header = [
+      "S.No",
+      "Project",
+      "Cameras Available",
+      "Active Now",
+      "Inactive Now",
+      "Availability",
+      "Status",
+    ];
+    const csvRows: (string | number)[][] = [
+      header,
+      ...dashData.filteredProjects.map((x, idx) => {
+        const n = x.a + x.b;
+        const statusLabel = !n
+          ? "No reading"
+          : !x.b
+            ? "All online"
+            : !x.a
+              ? "All down"
+              : "Partly down";
+        return [
+          idx + 1,
+          x.p.name,
+          x.p.cs.length,
+          x.a,
+          x.b,
+          fmtPct(pct(x.a, x.b)),
+          statusLabel,
+        ];
+      }),
+    ];
+    downloadCsvRows(csvRows, `Project_wise_status_${selectedDate}.csv`);
   }
 
   const doughnutData = [
@@ -521,53 +639,108 @@ export function CctvReportView() {
     { name: "Inactive", value: dashData.inactiveCount, color: R },
   ];
 
-  const reportTableCard = (showHeader: boolean) => (
-    <div
-      className={cn(
-        "overflow-hidden rounded-lg border border-[#ecd8cf] bg-white",
-        showHeader && "lg:col-span-12"
-      )}
-    >
-      {showHeader && (
-        <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-          Detailed Report &middot; {selectedDate}
-        </h3>
-      )}
-      <div className="flex flex-wrap items-center gap-2.5 border-b border-[#ecd8cf] bg-[#fdf3ee] px-3 py-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a6a6c]" />
-          <input
-            value={repQuery}
-            onChange={(e) => setRepQuery(e.target.value)}
-            placeholder="Search project or camera"
-            className="rounded-md border border-[#ecd8cf] bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#9b1b30]"
-          />
+  const reportTableCard = (
+    <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-12">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ecd8cf] bg-white px-3.5 py-2.5">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h3 className="text-sm font-semibold text-[#5a1315]">
+            Detailed Report
+          </h3>
+          <span className="text-xs text-[#8a6a6c]">
+            {reportData.rows.length} rows &middot; half-hourly log for{" "}
+            {selectedDate}, month view and summary alongside
+          </span>
         </div>
-        <select
-          value={repStatus}
-          onChange={(e) =>
-            setRepStatus(e.target.value as "all" | "A" | "I" | "NA")
-          }
-          className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
-        >
-          <option value="all">All cameras</option>
-          <option value="A">Active</option>
-          <option value="I">Inactive</option>
-          <option value="NA">Not available</option>
-        </select>
-        <span className="flex-1" />
-        <span className="text-xs text-[#8a6a6c]">
-          {reportData.rows.length} rows &middot; half-hourly log for{" "}
-          {selectedDate}, month view and summary alongside
-        </span>
-        <button
-          type="button"
-          onClick={exportReportCsv}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#9b1b30] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#7d1526]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          Export CSV
-        </button>
+
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <select
+            aria-label="Filter Detailed Report by Project"
+            value={repProject}
+            onChange={(e) => setRepProject(e.target.value)}
+            className="max-w-[190px] rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+          >
+            <option value="all">All Projects</option>
+            {allProjectNames.map((proj) => (
+              <option key={proj} value={proj}>
+                {proj}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter Detailed Report by Availability"
+            value={repAvail}
+            onChange={(e) =>
+              setRepAvail(
+                e.target.value as "all" | "Available" | "Not Available"
+              )
+            }
+            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+          >
+            <option value="all">All Availability</option>
+            <option value="Available">Available</option>
+            <option value="Not Available">Not Available</option>
+          </select>
+
+          <select
+            aria-label="Filter Detailed Report by Type"
+            value={repType}
+            onChange={(e) =>
+              setRepType(e.target.value as "all" | "PTZ" | "Bullet")
+            }
+            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+          >
+            <option value="all">All Types</option>
+            <option value="PTZ">PTZ</option>
+            <option value="Bullet">Bullet</option>
+          </select>
+
+          <select
+            aria-label="Filter Detailed Report by Status"
+            value={repStatus}
+            onChange={(e) =>
+              setRepStatus(e.target.value as "all" | "A" | "I" | "NA")
+            }
+            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+          >
+            <option value="all">All Statuses</option>
+            <option value="A">Active</option>
+            <option value="I">Inactive</option>
+            <option value="NA">Not available</option>
+          </select>
+
+          <select
+            aria-label="Filter Detailed Report by Frequent Failure"
+            value={repFreqFail}
+            onChange={(e) =>
+              setRepFreqFail(e.target.value as "all" | "Yes" | "No")
+            }
+            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+          >
+            <option value="all">All Failures</option>
+            <option value="Yes">Frequent Failure: Yes</option>
+            <option value="No">Frequent Failure: No</option>
+          </select>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a6a6c]" />
+            <input
+              value={repQuery}
+              onChange={(e) => setRepQuery(e.target.value)}
+              placeholder="Search project or camera"
+              className="rounded-md border border-[#ecd8cf] bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#9b1b30]"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={exportReportCsv}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#9b1b30] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#7d1526]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export
+          </button>
+        </div>
       </div>
 
       <div className="max-h-[70vh] overflow-auto">
@@ -762,33 +935,6 @@ export function CctvReportView() {
           CCTV Report
         </h2>
 
-        <div className="flex gap-1 rounded-lg border border-[#ecd8cf] bg-white p-[3px]">
-          <button
-            type="button"
-            onClick={() => setTab("dash")}
-            className={cn(
-              "rounded-md px-4 py-1.5 text-xs font-semibold transition",
-              tab === "dash"
-                ? "bg-[#9b1b30] text-white"
-                : "text-[#8a6a6c] hover:text-[#5a1315]"
-            )}
-          >
-            Dashboard
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("rep")}
-            className={cn(
-              "rounded-md px-4 py-1.5 text-xs font-semibold transition",
-              tab === "rep"
-                ? "bg-[#9b1b30] text-white"
-                : "text-[#8a6a6c] hover:text-[#5a1315]"
-            )}
-          >
-            Report
-          </button>
-        </div>
-
         <span className="flex-1" />
 
         <select
@@ -810,25 +956,23 @@ export function CctvReportView() {
           ))}
         </select>
 
-        {tab === "dash" && (
-          <select
-            title="Snapshot time"
-            aria-label="Snapshot time"
-            value={selectedSlot}
-            onChange={(e) => setSelectedSlot(Number(e.target.value))}
-            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3b1f22] outline-none focus:border-[#9b1b30]"
-          >
-            {dataset.slots.map((slotLabel, k) => {
-              const [a, b] = countAtSlot(availableCameras, selectedDate, k);
-              return (
-                <option key={slotLabel} value={k}>
-                  As of {slotLabel}
-                  {a + b > 0 ? "" : " (no data)"}
-                </option>
-              );
-            })}
-          </select>
-        )}
+        <select
+          title="Snapshot time"
+          aria-label="Snapshot time"
+          value={selectedSlot}
+          onChange={(e) => setSelectedSlot(Number(e.target.value))}
+          className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3b1f22] outline-none focus:border-[#9b1b30]"
+        >
+          {dataset.slots.map((slotLabel, k) => {
+            const [a, b] = countAtSlot(availableCameras, selectedDate, k);
+            return (
+              <option key={slotLabel} value={k}>
+                As of {slotLabel}
+                {a + b > 0 ? "" : " (no data)"}
+              </option>
+            );
+          })}
+        </select>
 
         <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#8a6a6c] select-none">
           <input
@@ -841,82 +985,140 @@ export function CctvReportView() {
         </label>
       </div>
 
-      {tab === "dash" ? (
-        !dateHasReadings ? (
-          <div className="rounded-lg border border-[#ecd8cf] bg-white px-5 py-12 text-center text-[#8a6a6c]">
-            <p className="font-semibold text-[#3b1f22]">
-              No readings for {selectedDate} yet
-            </p>
-            <p className="mt-1 text-xs">
-              {isFutureDate(selectedDate) ? "This is an upcoming date. " : ""}
-              Readings appear here once the status feed posts them.
-            </p>
-          </div>
-        ) : (
-          <>
+      {!dateHasReadings ? (
+        <div className="rounded-lg border border-[#ecd8cf] bg-white px-5 py-12 text-center text-[#8a6a6c]">
+          <p className="font-semibold text-[#3b1f22]">
+            No readings for {selectedDate} yet
+          </p>
+          <p className="mt-1 text-xs">
+            {isFutureDate(selectedDate) ? "This is an upcoming date. " : ""}
+            Readings appear here once the status feed posts them.
+          </p>
+        </div>
+      ) : (
+        <>
             {/* 5 KPI Stat Cards */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white">
-                <b className="block px-3.5 pt-3 text-[30px] font-semibold leading-[1.1]">
-                  {projectsGrouped.length}
-                </b>
-                <span className="block px-3.5 pb-2.5 pt-0.5 text-[11.5px] text-[#8a6a6c]">
-                  {dashData.availProjects.length} with cameras &middot;{" "}
-                  {projectsGrouped.length - dashData.availProjects.length}{" "}
-                  without
-                </span>
-                <i className="block bg-[#5a1315] px-3.5 py-1.5 text-xs font-medium not-italic text-white">
-                  Total Projects
-                </i>
-              </div>
+              <CctvStatCard
+                title="Total Projects"
+                value={projectsGrouped.length}
+                icon={<Building2 className="h-4 w-4" />}
+                cardClass="border-[#E8CFD2] border-l-4 border-l-[#8B1E3F] bg-gradient-to-br from-white via-[#FDF6F6] to-[#F7E6E8]"
+                titleTone="text-[#7A1C33]"
+                iconTone="bg-[#8B1E3F]/10 text-[#8B1E3F]"
+                valueTone="text-[#5a1315]"
+                legend={[
+                  {
+                    label: "With Cameras",
+                    value: dashData.availProjects.length,
+                    color: G,
+                  },
+                  {
+                    label: "Without",
+                    value:
+                      projectsGrouped.length - dashData.availProjects.length,
+                    color: "#94a3b8",
+                  },
+                ]}
+              />
 
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white">
-                <b className="block px-3.5 pt-3 text-[30px] font-semibold leading-[1.1]">
-                  {availableCameras.length}
-                </b>
-                <span className="block px-3.5 pb-2.5 pt-0.5 text-[11.5px] text-[#8a6a6c]">
-                  Installed across {dashData.availProjects.length} projects
-                </span>
-                <i className="block bg-[#5a1315] px-3.5 py-1.5 text-xs font-medium not-italic text-white">
-                  Total Cameras
-                </i>
-              </div>
+              <CctvStatCard
+                title="Total Cameras"
+                value={availableCameras.length}
+                icon={<Video className="h-4 w-4" />}
+                cardClass="border-[#E8D5CB] border-l-4 border-l-[#B45309] bg-gradient-to-br from-white via-[#FDF8F4] to-[#F8EAE0]"
+                titleTone="text-[#8A4112]"
+                iconTone="bg-amber-500/15 text-amber-800"
+                valueTone="text-[#5a1315]"
+                legend={[
+                  { label: "PTZ", value: dashData.ptzCount, color: MR },
+                  {
+                    label: "Bullet",
+                    value: dashData.bulletCount,
+                    color: "#d9962b",
+                  },
+                  {
+                    label: "Projects",
+                    value: dashData.availProjects.length,
+                    color: "#64748b",
+                  },
+                ]}
+              />
 
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white">
-                <b className="block px-3.5 pt-3 text-[30px] font-semibold leading-[1.1] text-[#1f9d57]">
-                  {dashData.activeCount}
-                </b>
-                <span className="block px-3.5 pb-2.5 pt-0.5 text-[11.5px] text-[#8a6a6c]">
-                  {fmtPct(dashData.uptimePct)} of reporting cameras
-                </span>
-                <i className="block bg-[#1f9d57] px-3.5 py-1.5 text-xs font-medium not-italic text-white">
-                  Total Active
-                </i>
-              </div>
+              <CctvStatCard
+                title="Total Active"
+                value={dashData.activeCount}
+                icon={<CheckCircle2 className="h-4 w-4" />}
+                cardClass="border-emerald-200 border-l-4 border-l-[#1f9d57] bg-gradient-to-br from-white via-emerald-50/70 to-emerald-100/80"
+                titleTone="text-emerald-800"
+                iconTone="bg-emerald-500/15 text-[#1f9d57]"
+                valueTone="text-[#1f9d57]"
+                legend={[
+                  {
+                    label: "Share",
+                    value: fmtPct(dashData.uptimePct),
+                    color: G,
+                  },
+                  { label: "PTZ", value: dashData.activePtz, color: "#2563eb" },
+                  {
+                    label: "Bullet",
+                    value: dashData.activeBullet,
+                    color: "#059669",
+                  },
+                ]}
+              />
 
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white">
-                <b className="block px-3.5 pt-3 text-[30px] font-semibold leading-[1.1] text-[#c62828]">
-                  {dashData.inactiveCount}
-                </b>
-                <span className="block px-3.5 pb-2.5 pt-0.5 text-[11.5px] text-[#8a6a6c]">
-                  {dashData.neverActiveCount} down in every reading so far
-                </span>
-                <i className="block bg-[#c62828] px-3.5 py-1.5 text-xs font-medium not-italic text-white">
-                  Total Inactive
-                </i>
-              </div>
+              <CctvStatCard
+                title="Total Inactive"
+                value={dashData.inactiveCount}
+                icon={<VideoOff className="h-4 w-4" />}
+                cardClass="border-red-200 border-l-4 border-l-[#c62828] bg-gradient-to-br from-white via-red-50/70 to-red-100/80"
+                titleTone="text-red-800"
+                iconTone="bg-red-500/15 text-[#c62828]"
+                valueTone="text-[#c62828]"
+                legend={[
+                  {
+                    label: "All-day Down",
+                    value: dashData.neverActiveCount,
+                    color: R,
+                  },
+                  {
+                    label: "Intermittent",
+                    value: Math.max(
+                      0,
+                      dashData.inactiveCount - dashData.neverActiveCount
+                    ),
+                    color: "#d9962b",
+                  },
+                ]}
+              />
 
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white">
-                <b className="block px-3.5 pt-3 text-[30px] font-semibold leading-[1.1]">
-                  {fmtPct(dashData.uptimePct)}
-                </b>
-                <span className="block px-3.5 pb-2.5 pt-0.5 text-[11.5px] text-[#8a6a6c]">
-                  Availability as of {dataset.slots[selectedSlot]}
-                </span>
-                <i className="block bg-[#5a1315] px-3.5 py-1.5 text-xs font-medium not-italic text-white">
-                  Network Uptime
-                </i>
-              </div>
+              <CctvStatCard
+                title="Network Uptime"
+                value={fmtPct(dashData.uptimePct)}
+                icon={<Activity className="h-4 w-4" />}
+                cardClass="border-[#E4CDD0] border-l-4 border-l-[#5a1315] bg-gradient-to-br from-white via-[#FDF6F6] to-[#F2E2E5]"
+                titleTone="text-[#5a1315]"
+                iconTone="bg-[#5a1315]/10 text-[#5a1315]"
+                valueTone="text-[#5a1315]"
+                legend={[
+                  {
+                    label: "All Online",
+                    value: dashData.okProjectsCount,
+                    color: G,
+                  },
+                  {
+                    label: "All Down",
+                    value: dashData.zeroProjectsCount,
+                    color: R,
+                  },
+                  {
+                    label: "As of",
+                    value: dataset.slots[selectedSlot],
+                    color: "#64748b",
+                  },
+                ]}
+              />
             </div>
 
             {/* Charts Grid */}
@@ -924,8 +1126,7 @@ export function CctvReportView() {
               {/* Doughnut */}
               <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-4">
                 <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Camera status &middot; {selectedDate},{" "}
-                  {dataset.slots[selectedSlot]}
+                  Camera status
                 </h3>
                 <div className="p-3.5">
                   <div className="h-[260px] w-full">
@@ -969,7 +1170,7 @@ export function CctvReportView() {
               {/* Intraday trend */}
               <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-8">
                 <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Intraday trend &middot; {selectedDate}
+                  Status Trend
                 </h3>
                 <div className="p-3.5">
                   <div className="h-[260px] w-full">
@@ -1030,7 +1231,7 @@ export function CctvReportView() {
               {/* Daily uptime across the month */}
               <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-7">
                 <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Daily uptime across the month
+                  Daily Status
                 </h3>
                 <div className="p-3.5">
                   <div className="h-[260px] w-full">
@@ -1115,281 +1316,159 @@ export function CctvReportView() {
                 </div>
               </div>
 
-              {/* Project-wise cameras */}
+              {/* Project wise Status */}
               <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-12">
-                <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Project-wise cameras &middot; {dashData.availProjects.length}{" "}
-                  projects with cameras
-                </h3>
+                <div className="flex items-center justify-between gap-2 bg-[#5a1315] px-3.5 py-2 text-white">
+                  <h3 className="text-sm font-semibold">Project wise Status</h3>
+                  <button
+                    type="button"
+                    onClick={exportProjectStatusCsv}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#9b1b30] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#7d1526]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export
+                  </button>
+                </div>
                 <div className="p-3.5">
-                  <div className="mb-3 flex flex-wrap items-center gap-2">
-                    {(
-                      [
-                        ["all", "All", dashData.projectStats.length],
-                        [
-                          "ok",
-                          "All cameras online",
-                          dashData.okProjects.length,
-                        ],
-                        [
-                          "part",
-                          "Some cameras down",
-                          dashData.partialProjects.length,
-                        ],
-                        [
-                          "down",
-                          "All cameras down",
-                          dashData.zeroProjects.length,
-                        ],
-                      ] as const
-                    ).map(([key, label, cnt]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setProjFilter(key)}
-                        className={cn(
-                          "rounded-full border px-3.5 py-1 text-xs font-medium transition",
-                          projFilter === key
-                            ? "border-[#9b1b30] bg-[#9b1b30] text-white"
-                            : "border-[#ecd8cf] bg-white text-[#3b1f22] hover:bg-[#fdf3ee]"
-                        )}
-                      >
-                        {label} <span className="ml-1 font-bold">{cnt}</span>
-                      </button>
-                    ))}
-
-                    <span className="ml-2 flex gap-1 rounded-lg border border-[#ecd8cf] bg-white p-[3px]">
-                      {(
-                        [
-                          ["list", "Bars"],
-                          ["time", "Timeline"],
-                          ["tiles", "Tiles"],
-                        ] as const
-                      ).map(([k, lbl]) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => setProjView(k)}
-                          className={cn(
-                            "rounded-md px-3.5 py-1 text-xs font-semibold transition",
-                            projView === k
-                              ? "bg-[#9b1b30] text-white"
-                              : "text-[#8a6a6c] hover:text-[#5a1315]"
-                          )}
-                        >
-                          {lbl}
-                        </button>
-                      ))}
-                    </span>
-
-                    <span className="ml-auto flex flex-wrap items-center gap-3 text-[11.5px] text-[#8a6a6c]">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="inline-block h-3.5 w-3.5 rounded-[3px] bg-[#1f9d57]" />
-                        Online
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="inline-block h-3.5 w-3.5 rounded-[3px] bg-[#d9962b]" />
-                        Some down
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="inline-block h-3.5 w-3.5 rounded-[3px] bg-[#c62828]" />
-                        Down
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="inline-block h-3.5 w-3.5 rounded-[3px] bg-[#d8c9c6]" />
-                        No reading
-                      </span>
-                    </span>
-                  </div>
-
                   {dashData.filteredProjects.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-[#8a6a6c]">
+                    <div className="py-12 text-center text-sm text-[#8a6a6c]">
                       No projects in this group.
                     </div>
-                  ) : projView === "list" ? (
-                    <div className="max-h-[620px] overflow-auto">
-                      <div className="sticky top-0 z-10 grid grid-cols-2 items-center gap-3.5 border-b border-[#ecd8cf] bg-white px-1.5 py-2 text-[11.5px] font-semibold text-[#8a6a6c] md:grid-cols-[minmax(200px,1.3fr)_2.2fr_80px_110px]">
-                        <span>Project</span>
-                        <span>Cameras online vs down</span>
-                        <span className="text-right">Availability</span>
-                        <span className="text-center">Status</span>
-                      </div>
-                      {dashData.filteredProjects.map((x) => {
-                        const n = x.a + x.b;
-                        const statusClass = !n
-                          ? "bg-[#fff3da] text-[#8a5a00]"
-                          : !x.b
-                            ? "bg-[#e6f6ed] text-[#13683b]"
-                            : !x.a
-                              ? "bg-[#fdeaea] text-[#c62828]"
-                              : "bg-[#fff3da] text-[#8a5a00]";
-                        const statusLabel = !n
-                          ? "No reading"
-                          : !x.b
-                            ? "All online"
-                            : !x.a
-                              ? "All down"
-                              : "Partly down";
-                        return (
-                          <div
-                            key={x.p.sno}
-                            className="grid grid-cols-2 items-center gap-3.5 border-b border-dashed border-[#ecd8cf] px-1.5 py-2.5 md:grid-cols-[minmax(200px,1.3fr)_2.2fr_80px_110px]"
-                          >
-                            <div>
-                              <b className="block text-[12.5px] font-semibold">
-                                {x.p.sno}. {x.p.name}
-                              </b>
-                              <small className="text-[#8a6a6c]">
-                                {x.p.cs.length} camera
-                                {x.p.cs.length > 1 ? "s" : ""}
-                              </small>
-                            </div>
-                            <div className="flex h-[26px] gap-0.5 overflow-hidden rounded-[5px] bg-[#eadfdc]">
-                              {x.a > 0 && (
-                                <span
-                                  style={{ flex: x.a }}
-                                  className="grid place-items-center whitespace-nowrap bg-[#1f9d57] text-[11px] font-semibold text-white"
-                                >
-                                  {x.a} online
-                                </span>
-                              )}
-                              {x.b > 0 && (
-                                <span
-                                  style={{ flex: x.b }}
-                                  className="grid place-items-center whitespace-nowrap bg-[#c62828] text-[11px] font-semibold text-white"
-                                >
-                                  {x.b} down
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-right font-semibold">
-                              {fmtPct(pct(x.a, x.b))}
-                            </div>
-                            <span
-                              className={cn(
-                                "rounded-full px-2.5 py-0.5 text-center text-[11px] font-semibold",
-                                statusClass
-                              )}
-                            >
-                              {statusLabel}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : projView === "tiles" ? (
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                      {dashData.filteredProjects.map((x) => {
-                        const borderClass =
-                          x.a > 0 && x.b === 0
-                            ? "border-l-[#1f9d57] bg-white"
-                            : x.b > 0 && x.a === 0
-                              ? "border-l-[#c62828] bg-[#fff8f8]"
-                              : "border-l-[#d9962b] bg-white";
-                        return (
-                          <div
-                            key={x.p.sno}
-                            className={cn(
-                              "rounded-md border border-[#ecd8cf] border-l-[5px] px-3 py-2.5",
-                              borderClass
-                            )}
-                          >
-                            <b
-                              title={x.p.name}
-                              className="block truncate text-xs font-semibold"
-                            >
-                              {x.p.sno}. {x.p.name}
-                            </b>
-                            <div className="my-1.5 flex flex-wrap gap-1">
-                              {x.p.cs.map((c, idx) => {
-                                const st = ch0(c, selectedDate, selectedSlot);
-                                return (
-                                  <span
-                                    key={`${c.name}-${idx}`}
-                                    title={c.name}
-                                    className={cn(
-                                      "inline-block h-2.5 w-[22px] rounded-[3px]",
-                                      st === "A"
-                                        ? "bg-[#1f9d57]"
-                                        : st === "I"
-                                          ? "bg-[#c62828]"
-                                          : "bg-[#d8c9c6]"
-                                    )}
-                                  />
-                                );
-                              })}
-                            </div>
-                            <span className="text-[11.5px] text-[#8a6a6c]">
-                              {x.a} of {x.a + x.b} online
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
                   ) : (
-                    <div className="max-h-[560px] overflow-auto">
-                      <table className="w-auto border-separate border-spacing-[2px] text-[11.5px]">
+                    <div className="max-h-[620px] overflow-auto">
+                      <table className="w-full border-collapse text-[13px]">
                         <thead>
-                          <tr>
-                            <th className="sticky top-0 bg-[#5a1315] px-2 py-1 text-left font-medium text-white">
+                          <tr className="border-b border-[#ecd8cf] bg-white text-center font-semibold text-[#8a6a6c]">
+                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-4 py-2.5">
+                              S.No
+                            </th>
+                            <th className="sticky top-0 z-10 w-full whitespace-nowrap bg-white px-4 py-2.5">
                               Project
                             </th>
-                            <th className="sticky top-0 bg-[#5a1315] px-2 py-1 text-left font-medium text-white">
-                              Online now
+                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                              Cameras Available
                             </th>
-                            {activeTimelineSlots.map((k) => (
-                              <th
-                                key={k}
-                                className="sticky top-0 h-[46px] bg-[#5a1315] px-0.5 py-1 text-[10px] font-medium text-white [writing-mode:vertical-rl] rotate-180"
-                              >
-                                {dataset.slots[k].replace(/ [AP]M/, "")}
-                              </th>
-                            ))}
+                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                              Active Now
+                            </th>
+                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                              Inactive Now
+                            </th>
+                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                              Status
+                            </th>
+                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                              Availability
+                            </th>
+                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                              Status
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
-                          {dashData.filteredProjects.map((x) => {
-                            const ratio = pct(x.a, x.b) || 0;
+                          {dashData.filteredProjects.map((x, idx) => {
+                            const n = x.a + x.b;
+                            const statusClass = !n
+                              ? "bg-[#fff3da] text-[#8a5a00]"
+                              : !x.b
+                                ? "bg-[#e6f6ed] text-[#13683b]"
+                                : !x.a
+                                  ? "bg-[#fdeaea] text-[#c62828]"
+                                  : "bg-[#fff3da] text-[#8a5a00]";
+                            const statusLabel = !n
+                              ? "No reading"
+                              : !x.b
+                                ? "All online"
+                                : !x.a
+                                  ? "All down"
+                                  : "Partly down";
                             return (
-                              <tr key={x.p.sno} className="group">
-                                <td className="whitespace-nowrap px-2 py-0.5 group-hover:bg-[#fff6f1]">
-                                  {x.p.sno}. {x.p.name}
+                              <tr
+                                key={x.p.sno}
+                                className="border-b border-dashed border-[#ecd8cf] hover:bg-[#fff6f1]"
+                              >
+                                <td className="whitespace-nowrap px-4 py-2.5 text-center text-sm font-semibold text-[#8a6a6c]">
+                                  {idx + 1}
                                 </td>
-                                <td className="whitespace-nowrap px-2 py-0.5 group-hover:bg-[#fff6f1]">
-                                  <span className="mr-1.5 inline-block h-2 w-16 overflow-hidden rounded bg-[#f3e6df] align-middle">
-                                    <span
-                                      className="block h-full bg-[#1f9d57]"
-                                      style={{ width: `${ratio}%` }}
-                                    />
+                                <td className="px-4 py-2.5 text-center text-sm font-semibold">
+                                  {x.p.name}
+                                </td>
+                                <td className="whitespace-nowrap px-6 py-2.5 text-center text-[15px] font-semibold text-[#3b1f22]">
+                                  {x.p.cs.length}
+                                </td>
+                                <td className="whitespace-nowrap px-6 py-2.5 text-center text-[15px] font-semibold text-[#1f9d57]">
+                                  {x.a}
+                                </td>
+                                <td
+                                  className={cn(
+                                    "whitespace-nowrap px-6 py-2.5 text-center text-[15px] font-semibold",
+                                    x.b > 0
+                                      ? "text-[#c62828]"
+                                      : "text-[#b9a3a0]"
+                                  )}
+                                >
+                                  {x.b}
+                                </td>
+                                <td className="whitespace-nowrap px-6 py-2.5">
+                                  <div className="flex items-center justify-start gap-1">
+                                    {[...x.p.cs]
+                                      .sort((c1, c2) => {
+                                        const rank = (c: CctvReportCamera) => {
+                                          const s = ch0(
+                                            c,
+                                            selectedDate,
+                                            selectedSlot
+                                          );
+                                          return s === "A"
+                                            ? 0
+                                            : s === "I"
+                                              ? 1
+                                              : 2;
+                                        };
+                                        return rank(c1) - rank(c2);
+                                      })
+                                      .map((c, cIdx) => {
+                                        const st = ch0(
+                                          c,
+                                          selectedDate,
+                                          selectedSlot
+                                        );
+                                        const stLabel =
+                                          st === "A"
+                                            ? "Active"
+                                            : st === "I"
+                                              ? "Inactive"
+                                              : "No reading";
+                                        return (
+                                          <span
+                                            key={`${c.name}-${cIdx}`}
+                                            title={`${c.name} (${stLabel})`}
+                                            className={cn(
+                                              "inline-block h-6 w-11 rounded-[4px]",
+                                              st === "A"
+                                                ? "bg-[#1f9d57]"
+                                                : st === "I"
+                                                  ? "bg-[#c62828]"
+                                                  : "bg-[#d8c9c6]"
+                                            )}
+                                          />
+                                        );
+                                      })}
+                                  </div>
+                                </td>
+                                <td className="whitespace-nowrap px-6 py-2.5 text-center text-[15px] font-semibold">
+                                  {fmtPct(pct(x.a, x.b))}
+                                </td>
+                                <td className="whitespace-nowrap px-6 py-2.5 text-center">
+                                  <span
+                                    className={cn(
+                                      "inline-block rounded-full px-3 py-0.5 text-xs font-semibold",
+                                      statusClass
+                                    )}
+                                  >
+                                    {statusLabel}
                                   </span>
-                                  {x.a}/{x.a + x.b}
                                 </td>
-                                {activeTimelineSlots.map((k) => {
-                                  const a = x.p.cs.filter(
-                                    (c) => ch0(c, selectedDate, k) === "A"
-                                  ).length;
-                                  const b = x.p.cs.filter(
-                                    (c) => ch0(c, selectedDate, k) === "I"
-                                  ).length;
-                                  const cls =
-                                    a + b === 0
-                                      ? "bg-[#eadfdc]"
-                                      : b === 0
-                                        ? "bg-[#1f9d57]"
-                                        : a === 0
-                                          ? "bg-[#c62828]"
-                                          : "bg-[#d9962b]";
-                                  return (
-                                    <td
-                                      key={k}
-                                      title={`${x.p.name} · ${dataset.slots[k]}: ${a} of ${a + b} online`}
-                                      className={cn(
-                                        "h-5 min-w-[20px] rounded-[3px]",
-                                        cls
-                                      )}
-                                    />
-                                  );
-                                })}
                               </tr>
                             );
                           })}
@@ -1400,37 +1479,87 @@ export function CctvReportView() {
                 </div>
               </div>
 
-              {/* Needs attention table */}
+              {/* Camera wise status table */}
               <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-12">
-                <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Needs attention &middot; all cameras, {selectedDate} up to{" "}
-                  {dataset.slots[selectedSlot]}
-                </h3>
-                <div className="flex flex-wrap items-center gap-2.5 border-b border-[#ecd8cf] bg-[#fdf3ee] px-3 py-2">
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a6a6c]" />
-                    <input
-                      value={attnQuery}
-                      onChange={(e) => setAttnQuery(e.target.value)}
-                      placeholder="Search project or camera"
-                      className="rounded-md border border-[#ecd8cf] bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#9b1b30]"
-                    />
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ecd8cf] bg-white px-3.5 py-2.5">
+                  <h3 className="text-sm font-semibold text-[#5a1315]">
+                    Camera wise status
+                  </h3>
+
+                  <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-[#3b1f22]">
+                    <select
+                      aria-label="Filter Camera wise status by Project"
+                      value={attnProject}
+                      onChange={(e) => setAttnProject(e.target.value)}
+                      className="max-w-[190px] rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-[#9b1b30]"
+                    >
+                      <option value="all">All Projects</option>
+                      {availProjectNames.map((proj) => (
+                        <option key={proj} value={proj}>
+                          {proj}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      aria-label="Filter Camera wise status by Type"
+                      value={attnType}
+                      onChange={(e) =>
+                        setAttnType(e.target.value as "all" | "PTZ" | "Bullet")
+                      }
+                      className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-[#9b1b30]"
+                    >
+                      <option value="all">All Types</option>
+                      <option value="PTZ">PTZ</option>
+                      <option value="Bullet">Bullet</option>
+                    </select>
+
+                    <select
+                      aria-label="Filter Camera wise status by Status"
+                      value={attnStatus}
+                      onChange={(e) =>
+                        setAttnStatus(e.target.value as "all" | "I" | "A")
+                      }
+                      className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-[#9b1b30]"
+                    >
+                      <option value="all">All Statuses</option>
+                      <option value="I">Inactive</option>
+                      <option value="A">Active</option>
+                    </select>
+
+                    <select
+                      aria-label="Filter Camera wise status by Pattern"
+                      value={attnPattern}
+                      onChange={(e) => setAttnPattern(e.target.value)}
+                      className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-[#9b1b30]"
+                    >
+                      <option value="all">All Patterns</option>
+                      <option value="Stable">Stable</option>
+                      <option value="Recovered">Recovered</option>
+                      <option value="Intermittent">Intermittent</option>
+                      <option value="Down all day">Down all day</option>
+                      <option value="No reading">No reading</option>
+                    </select>
+
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a6a6c]" />
+                      <input
+                        value={attnQuery}
+                        onChange={(e) => setAttnQuery(e.target.value)}
+                        placeholder="Search project or camera"
+                        className="rounded-md border border-[#ecd8cf] bg-white py-1 pl-8 pr-3 text-xs outline-none focus:border-[#9b1b30]"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={exportCameraStatusCsv}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#9b1b30] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#7d1526]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export
+                    </button>
                   </div>
-                  <select
-                    value={attnStatus}
-                    onChange={(e) =>
-                      setAttnStatus(e.target.value as "all" | "I" | "A")
-                    }
-                    className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
-                  >
-                    <option value="all">All cameras</option>
-                    <option value="I">Inactive</option>
-                    <option value="A">Active</option>
-                  </select>
-                  <span className="flex-1" />
-                  <span className="text-xs text-[#8a6a6c]">
-                    Each reading counts as 30 min
-                  </span>
                 </div>
 
                 <div className="max-h-[62vh] overflow-auto">
@@ -1528,14 +1657,85 @@ export function CctvReportView() {
               </div>
 
               {/* Full Report Table on Dashboard */}
-              {reportTableCard(true)}
+              {reportTableCard}
             </div>
-          </>
-        )
-      ) : (
-        /* REPORT TAB */
-        reportTableCard(false)
+        </>
       )}
+    </div>
+  );
+}
+
+function CctvStatCard({
+  title,
+  value,
+  icon,
+  cardClass,
+  titleTone,
+  iconTone,
+  valueTone,
+  legend,
+}: {
+  title: string;
+  value: string | number;
+  icon: React.ReactNode;
+  cardClass: string;
+  titleTone: string;
+  iconTone: string;
+  valueTone: string;
+  legend: { label: string; value: string | number; color: string }[];
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col justify-between rounded-xl border p-3.5 shadow-sm transition hover:shadow-md",
+        cardClass
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className={cn(
+            "text-[11px] font-bold uppercase tracking-wide",
+            titleTone
+          )}
+        >
+          {title}
+        </span>
+        <span
+          className={cn(
+            "grid h-7 w-7 shrink-0 place-items-center rounded-lg",
+            iconTone
+          )}
+        >
+          {icon}
+        </span>
+      </div>
+      <div className="mt-2">
+        <p
+          className={cn(
+            "text-[28px] font-bold leading-none tabular-nums",
+            valueTone
+          )}
+        >
+          {value}
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5c3d40]">
+          {legend.map((item) => (
+            <span
+              key={item.label}
+              className="inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <i
+                className="inline-block h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: item.color }}
+              />
+              <span>{item.label}:</span>
+              <strong className="font-bold tabular-nums text-[#3b1f22]">
+                {item.value}
+              </strong>
+            </span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

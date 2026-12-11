@@ -663,7 +663,7 @@ export function SummaryAnalytics({
                           formatter={(value, name, item) => (
                             <div className="flex w-full items-center justify-between gap-3">
                               <span className="text-slate-600">{name}</span>
-                              <span className="font-mono font-semibold text-slate-900">
+                              <span className="font-semibold text-slate-900">
                                 {value} ({item?.payload?.pct ?? 0}%)
                               </span>
                             </div>
@@ -712,14 +712,14 @@ export function SummaryAnalytics({
                         {c.name}
                       </span>
                     </span>
-                    <span className="font-mono text-[10.5px] font-bold tabular-nums text-slate-800">
+                    <span className="text-[10.5px] font-bold tabular-nums text-slate-800">
                       {c.count}{" "}
                       <span className="font-normal text-slate-500">
                         ({c.pct}%)
                       </span>
                     </span>
                     {c.issues > 0 ? (
-                      <span className="justify-self-end rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-amber-800">
+                      <span className="justify-self-end rounded bg-amber-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-800">
                         {c.issues} {c.issues === 1 ? "issue" : "issues"}
                       </span>
                     ) : (
@@ -779,7 +779,7 @@ export function SummaryAnalytics({
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 text-[11px]">
-                            <span className="font-mono font-bold text-slate-700">
+                            <span className="font-bold text-slate-700">
                               {total}
                             </span>
                             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
@@ -926,7 +926,7 @@ export function SummaryAnalytics({
                       style={{ backgroundColor: b.fill }}
                     />
                     <span>{b.label}</span>
-                    <strong className="font-mono font-bold tabular-nums text-slate-800">
+                    <strong className="font-bold tabular-nums text-slate-800">
                       {b.count}
                     </strong>
                   </span>
@@ -942,7 +942,7 @@ export function SummaryAnalytics({
                     <span className="block font-medium text-slate-500">
                       {t.label}
                     </span>
-                    <strong className="font-mono font-bold tabular-nums text-slate-800">
+                    <strong className="font-bold tabular-nums text-slate-800">
                       {t.avg}
                     </strong>
                   </div>
@@ -1042,25 +1042,25 @@ export function SummaryAnalytics({
                           <span className="inline-flex items-center gap-1">
                             <i className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" />
                             <span>Approved</span>
-                            <strong className="font-mono tabular-nums text-emerald-700">
+                            <strong className="tabular-nums text-emerald-700">
                               {f.approved}
                             </strong>
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <i className="inline-block h-1.5 w-1.5 rounded-full bg-blue-600" />
                             <span>Submitted</span>
-                            <strong className="font-mono tabular-nums text-blue-700">
+                            <strong className="tabular-nums text-blue-700">
                               {f.submitted}
                             </strong>
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <i className="inline-block h-1.5 w-1.5 rounded-full bg-red-600" />
                             <span>Rejected</span>
-                            <strong className="font-mono tabular-nums text-red-700">
+                            <strong className="tabular-nums text-red-700">
                               {f.rejected}
                             </strong>
                           </span>
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-slate-800">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-800">
                             Total {f.total}
                           </span>
                         </div>
@@ -1275,7 +1275,7 @@ function MetricCard({
                 style={{ backgroundColor: item.color }}
               />
               <span>{item.label}:</span>
-              <strong className="font-mono font-bold tabular-nums text-slate-800">
+              <strong className="font-bold tabular-nums text-slate-800">
                 {item.value.toLocaleString()}
               </strong>
             </span>
@@ -1550,7 +1550,7 @@ function ContractorDonutTile({
                 />
                 <span className="truncate">{s.name}:</span>
               </span>
-              <span className="shrink-0 font-mono font-bold tabular-nums text-slate-800">
+              <span className="shrink-0 font-bold tabular-nums text-slate-800">
                 {s.value}
               </span>
             </div>

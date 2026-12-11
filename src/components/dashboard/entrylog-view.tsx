@@ -653,7 +653,7 @@ export function EntryLogView({
                           {row["Sub-Category / Form Title"]}
                         </span>
                       </td>
-                      <td className="px-2.5 py-2 text-center font-mono text-[10px] text-slate-500">
+                      <td className="px-2.5 py-2 text-center text-[10px] text-slate-500">
                         {row["Form ID"]}
                       </td>
                       <td className="whitespace-nowrap px-2.5 py-2 text-center text-slate-500">
@@ -784,7 +784,7 @@ export function EntryLogView({
               <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#8B1E3F] text-white">
                 <Filter className="h-4 w-4" />
               </span>
-              <SheetTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+              <SheetTitle className="text-base font-bold text-[#8B1E3F]">
                 All Filters
               </SheetTitle>
             </div>
@@ -879,7 +879,7 @@ export function EntryLogView({
               <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#8B1E3F] text-white">
                 <Plus className="h-4 w-4" />
               </span>
-              <DialogTitle className="font-[family-name:var(--font-playfair)] text-base font-bold text-[#8B1E3F]">
+              <DialogTitle className="text-base font-bold text-[#8B1E3F]">
                 Add New Entry
               </DialogTitle>
               <DialogDescription className="sr-only">
