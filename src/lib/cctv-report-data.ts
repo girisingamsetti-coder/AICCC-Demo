@@ -12,7 +12,7 @@ export interface CctvReportDataset {
   cameras: CctvReportCamera[];
 }
 
-export const CCTV_REPORT_DATA: CctvReportDataset = {
+const BASE_CCTV_REPORT_DATA: CctvReportDataset = {
   dates: [
     "09-Dec", "10-Dec", "11-Dec", "12-Dec", "13-Dec", "14-Dec", "15-Dec", "16-Dec",
     "17-Dec", "18-Dec", "19-Dec", "20-Dec", "21-Dec", "22-Dec", "23-Dec", "24-Dec",
@@ -164,32 +164,40 @@ export function hasReadingsOnDate(
 }
 
 export function generateMockCctvData(
-  base: CctvReportDataset
+  base: CctvReportDataset,
+  options?: {
+    seed?: number;
+    badDayRate?: number;
+    flakyRate?: number;
+    dropMultiplier?: number;
+  }
 ): CctvReportDataset {
-  let sd = 7;
+  let sd = options?.seed ?? 7;
+  const badDayRate = options?.badDayRate ?? 0.18;
+  const flakyRate = options?.flakyRate ?? 0.2;
+  const dropMultiplier = options?.dropMultiplier ?? 1;
   const rnd = () => {
     sd = (sd * 1664525 + 1013904223) >>> 0;
     return sd / 4294967296;
   };
   const d0 = base.dates.find((d) => hasReadingsOnDate(base, d)) || base.dates[0];
   const a0 = base.dates.indexOf(d0);
-  const a1 = base.dates.indexOf("20-Dec");
-  const bad = base.dates.map(() => rnd() < 0.18);
+  const bad = base.dates.map(() => rnd() < badDayRate);
 
   const cameras: CctvReportCamera[] = base.cameras.map((c) => {
     const log = { ...c.log };
     if (c.avail !== "Available") return { ...c, log };
     const s0 = c.log[d0] || "";
     const chr = s0.includes("I") && !s0.includes("A");
-    const fl = rnd() < 0.2;
+    const fl = rnd() < flakyRate;
     let st: "A" | "I" = chr ? "I" : "A";
 
     base.dates.forEach((x, di) => {
-      if (di <= a0 || di > a1 || hasReadingsOnDate(base, x)) return;
+      if (di <= a0 || hasReadingsOnDate(base, x)) return;
       if (chr && rnd() < 0.08) st = "A";
       const o = Array<string>(48).fill("-");
       for (let k = 19; k <= 37; k++) {
-        const pd = (fl ? 0.07 : 0.012) * (bad[di] ? 4 : 1);
+        const pd = (fl ? 0.07 : 0.012) * dropMultiplier * (bad[di] ? 4 : 1);
         if (st === "A" && rnd() < pd) st = "I";
         else if (st === "I" && rnd() < (chr ? 0.01 : fl ? 0.25 : 0.15)) st = "A";
         o[k] = st;
@@ -203,5 +211,11 @@ export function generateMockCctvData(
   return { ...base, cameras };
 }
 
-export const MOCK_CCTV_REPORT_DATA: CctvReportDataset =
-  generateMockCctvData(CCTV_REPORT_DATA);
+export const CCTV_REPORT_DATA: CctvReportDataset = generateMockCctvData(
+  BASE_CCTV_REPORT_DATA,
+  { seed: 19, badDayRate: 0.08, flakyRate: 0.12, dropMultiplier: 0.65 }
+);
+
+export const MOCK_CCTV_REPORT_DATA: CctvReportDataset = generateMockCctvData(
+  BASE_CCTV_REPORT_DATA
+);

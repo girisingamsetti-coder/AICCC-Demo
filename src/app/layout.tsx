@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const interSans = Inter({
+  variable: "--font-inter-sans",
   subsets: ["latin"],
 });
 
@@ -31,8 +31,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} antialiased bg-background text-foreground`}
-        style={{ fontFamily: "var(--font-geist-sans), sans-serif" }}
+        className={`${interSans.variable} antialiased bg-background text-foreground`}
+        style={{ fontFamily: "var(--font-inter-sans), sans-serif" }}
       >
         {children}
         <Toaster />

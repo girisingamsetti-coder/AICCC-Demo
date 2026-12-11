@@ -122,9 +122,9 @@ export function CctvObservationsView() {
   return (
     <div className="flex flex-col gap-3 pb-4">
       {/* Top Toolbar: Heading + 5 Stat Filter Pills + Dropdowns + Search */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#E7DCD8] bg-white px-3 py-2 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
         <div className="flex flex-wrap items-center gap-1.5">
-          <h2 className="mr-1.5 whitespace-nowrap text-[13.5px] font-semibold text-[#5A1315]">
+          <h2 className="mr-1.5 whitespace-nowrap text-[14px] font-bold text-[#8B1E3F]">
             Project Observations
           </h2>
 

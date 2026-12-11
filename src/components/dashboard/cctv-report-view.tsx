@@ -20,10 +20,14 @@ import {
   Activity,
   Building2,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
   Download,
   Search,
   Video,
   VideoOff,
+  X,
 } from "lucide-react";
 import {
   CCTV_REPORT_DATA,
@@ -39,9 +43,9 @@ const MONTHS = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-const G = "#1f9d57";
-const R = "#c62828";
-const MR = "#9b1b30";
+const G = "#16a34a";
+const R = "#dc2626";
+const MR = "#8b1e3f";
 
 function getTodayLabel(): string {
   const now = new Date();
@@ -111,7 +115,7 @@ function cameraType(name: string): "PTZ" | "Bullet" {
 }
 
 function fmtHalfHourMinutes(n: number): string {
-  return n ? `${Math.floor(n / 2)}h ${(n % 2) * 30}m` : "–";
+  return `${Math.floor(n / 2)}h ${(n % 2) * 30}m`;
 }
 
 interface CameraDayInfo {
@@ -224,6 +228,9 @@ export function CctvReportView() {
   const [repType, setRepType] = useState<"all" | "PTZ" | "Bullet">("all");
   const [repStatus, setRepStatus] = useState<"all" | "A" | "I" | "NA">("all");
   const [repFreqFail, setRepFreqFail] = useState<"all" | "Yes" | "No">("all");
+  const [detailExpandedDate, setDetailExpandedDate] = useState<string | null>(
+    null
+  );
 
   const availableCameras = useMemo(
     () => dataset.cameras.filter((c) => c.avail === "Available"),
@@ -247,6 +254,7 @@ export function CctvReportView() {
     const nextDate = defaultDateForDataset(nextDataset, todayLabel);
     setSelectedDate(nextDate);
     setSelectedSlot(Math.max(lastSlotForDate(nextCams, nextDate), 0));
+    setDetailExpandedDate(null);
   }
 
   const projectsGrouped = useMemo(() => {
@@ -347,7 +355,7 @@ export function CctvReportView() {
       },
     ];
 
-    const intradaySeries = dataset.slots.map((slotLabel, k) => {
+    const rawIntradaySeries = dataset.slots.map((slotLabel, k) => {
       const [a, b] = countAtSlot(availableCameras, selectedDate, k);
       const hasAny = a + b > 0;
       return {
@@ -356,6 +364,20 @@ export function CctvReportView() {
         Inactive: hasAny ? b : null,
       };
     });
+    const firstActiveIdx = rawIntradaySeries.findIndex(
+      (pt) => pt.Active !== null
+    );
+    let lastActiveIdx = -1;
+    for (let i = rawIntradaySeries.length - 1; i >= 0; i--) {
+      if (rawIntradaySeries[i].Active !== null) {
+        lastActiveIdx = i;
+        break;
+      }
+    }
+    const intradaySeries =
+      firstActiveIdx >= 0 && lastActiveIdx >= firstActiveIdx
+        ? rawIntradaySeries.slice(firstActiveIdx, lastActiveIdx + 1)
+        : rawIntradaySeries;
 
     const dailySeries = dataset.dates.map((d) => {
       if (!hasReadingsOnDate(dataset, d)) {
@@ -437,20 +459,22 @@ export function CctvReportView() {
     const ds = dataset.dates;
     const dw = ds.filter((d) => hasReadingsOnDate(dataset, d));
     const L = lastSlotForDate(availableCameras, selectedDate);
-    const activeSlotIndices = dataset.slots
-      .map((_, k) => k)
-      .filter((k) =>
-        dataset.cameras.some((c) => ds.some((d) => ch0(c, d, k) !== "-"))
-      );
-    const SL = activeSlotIndices.length
-      ? activeSlotIndices
-      : dataset.slots.map((_, k) => k);
+    const expandedHasReadings = detailExpandedDate
+      ? hasReadingsOnDate(dataset, detailExpandedDate)
+      : false;
+    const SL = detailExpandedDate
+      ? dataset.slots
+          .map((_, k) => k)
+          .filter((k) =>
+            dataset.cameras.some((c) => ch0(c, detailExpandedDate, k) !== "-")
+          )
+      : [];
     const stat = (c: CctvReportCamera) =>
       L >= 0 ? ch0(c, selectedDate, L) : "-";
 
     const slotCounts = SL.map((k) =>
-      L >= 0
-        ? countAtSlot(availableCameras, selectedDate, k)
+      detailExpandedDate && expandedHasReadings
+        ? countAtSlot(availableCameras, detailExpandedDate, k)
         : ([0, 0] as [number, number])
     );
     const dayCounts = ds.map((d) =>
@@ -497,6 +521,7 @@ export function CctvReportView() {
   }, [
     availableCameras,
     dataset,
+    detailExpandedDate,
     repAvail,
     repFreqFail,
     repProject,
@@ -533,39 +558,56 @@ export function CctvReportView() {
       "Uptime %",
       "Frequent Failure",
     ];
-    const header = [
-      ...G1,
-      ...SL.map((k) => `${selectedDate} ${dataset.slots[k]}`),
-      ...ds,
-      ...G3,
-    ];
+    const dayHeaders: string[] = [];
+    for (const d of ds) {
+      dayHeaders.push(d);
+      if (detailExpandedDate === d) {
+        for (const k of SL) {
+          dayHeaders.push(`${d} ${dataset.slots[k]}`);
+        }
+      }
+    }
+    const header = [...G1, ...G3, ...dayHeaders];
     const csvRows: (string | number)[][] = [header];
 
     for (const item of parsedRows) {
       const { c, na, st, m, ia, cd, ff, up } = item;
-      csvRows.push([
-        c.sno,
-        c.project,
-        c.avail,
-        c.name,
-        ...SL.map((k) => NM[ch0(c, selectedDate, k)] || ""),
-        ...ds.map((d) =>
+      const dayCells: (string | number)[] = [];
+      for (const d of ds) {
+        dayCells.push(
           na
             ? "Not Available"
             : hasReadingsOnDate(dataset, d)
               ? NM[dayStatus(c, d)] || ""
               : ""
-        ),
-        na ? "Not Available" : NM[st[m - 1]] || "",
-        na ? "" : m,
-        na ? "" : ia,
-        na ? "" : cd,
-        up,
-        na ? "" : ff ? "Yes" : "No",
+        );
+        if (detailExpandedDate === d) {
+          for (const k of SL) {
+            dayCells.push(NM[ch0(c, d, k)] || "");
+          }
+        }
+      }
+      csvRows.push([
+        c.sno,
+        c.project,
+        c.avail,
+        c.name,
+        na ? "NA" : NM[st[m - 1]] || "",
+        na ? "NA" : m,
+        na ? "NA" : ia,
+        na ? "NA" : cd,
+        na ? "NA" : up,
+        na ? "NA" : ff ? "Yes" : "No",
+        ...dayCells,
       ]);
     }
 
-    downloadCsvRows(csvRows, `CCTV_report_${selectedDate}.csv`);
+    downloadCsvRows(
+      csvRows,
+      detailExpandedDate
+        ? `CCTV_report_${detailExpandedDate}.csv`
+        : "CCTV_report_day_wise.csv"
+    );
   }
 
   function exportCameraStatusCsv() {
@@ -589,10 +631,10 @@ export function CctvReportView() {
         x.c.name,
         cameraType(x.c.name),
         x.now === "A" ? "Active" : x.now === "I" ? "Inactive" : "No reading",
-        x.now === "I" ? dataset.slots[x.st] : "-",
-        x.dn ? `${Math.floor(x.dn / 2)}h ${(x.dn % 2) * 30}m` : "-",
+        x.now === "I" ? dataset.slots[x.st] : "None",
+        fmtHalfHourMinutes(x.dn),
         fmtPct(x.up),
-        x.days || "-",
+        x.days,
         x.pat,
       ]),
     ];
@@ -639,17 +681,30 @@ export function CctvReportView() {
     { name: "Inactive", value: dashData.inactiveCount, color: R },
   ];
 
+  const toggleDetailDate = (d: string) => {
+    if (!hasReadingsOnDate(dataset, d)) return;
+    setDetailExpandedDate((prev) => (prev === d ? null : d));
+  };
+
   const reportTableCard = (
-    <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-12">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ecd8cf] bg-white px-3.5 py-2.5">
-        <div className="flex flex-wrap items-baseline gap-2.5">
-          <h3 className="text-sm font-semibold text-[#5a1315]">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-12">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-[14px] font-bold text-[#8B1E3F]">
             Detailed Report
           </h3>
-          <span className="text-xs text-[#8a6a6c]">
-            {reportData.rows.length} rows &middot; half-hourly log for{" "}
-            {selectedDate}, month view and summary alongside
-          </span>
+          {detailExpandedDate && (
+            <button
+              type="button"
+              onClick={() => setDetailExpandedDate(null)}
+              className="inline-flex items-center gap-1 rounded-full border border-[#E9B8C6] bg-[#FDF2F4] px-2.5 py-0.5 text-[11px] font-semibold text-[#8B1E3F] transition hover:bg-[#FCE7EC]"
+              title="Collapse time intervals back to day-wise view"
+            >
+              <Clock className="h-3 w-3" />
+              {detailExpandedDate} Intervals
+              <X className="h-3 w-3" />
+            </button>
+          )}
         </div>
 
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -657,7 +712,7 @@ export function CctvReportView() {
             aria-label="Filter Detailed Report by Project"
             value={repProject}
             onChange={(e) => setRepProject(e.target.value)}
-            className="max-w-[190px] rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+            className="max-w-[190px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
           >
             <option value="all">All Projects</option>
             {allProjectNames.map((proj) => (
@@ -675,7 +730,7 @@ export function CctvReportView() {
                 e.target.value as "all" | "Available" | "Not Available"
               )
             }
-            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
           >
             <option value="all">All Availability</option>
             <option value="Available">Available</option>
@@ -688,7 +743,7 @@ export function CctvReportView() {
             onChange={(e) =>
               setRepType(e.target.value as "all" | "PTZ" | "Bullet")
             }
-            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
           >
             <option value="all">All Types</option>
             <option value="PTZ">PTZ</option>
@@ -701,7 +756,7 @@ export function CctvReportView() {
             onChange={(e) =>
               setRepStatus(e.target.value as "all" | "A" | "I" | "NA")
             }
-            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
           >
             <option value="all">All Statuses</option>
             <option value="A">Active</option>
@@ -715,7 +770,7 @@ export function CctvReportView() {
             onChange={(e) =>
               setRepFreqFail(e.target.value as "all" | "Yes" | "No")
             }
-            className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[#9b1b30]"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
           >
             <option value="all">All Failures</option>
             <option value="Yes">Frequent Failure: Yes</option>
@@ -723,19 +778,19 @@ export function CctvReportView() {
           </select>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a6a6c]" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               value={repQuery}
               onChange={(e) => setRepQuery(e.target.value)}
               placeholder="Search project or camera"
-              className="rounded-md border border-[#ecd8cf] bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#9b1b30]"
+              className="rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#8B1E3F]"
             />
           </div>
 
           <button
             type="button"
             onClick={exportReportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#9b1b30] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#7d1526]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#8B1E3F] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#731734]"
           >
             <Download className="h-3.5 w-3.5" />
             Export
@@ -744,42 +799,14 @@ export function CctvReportView() {
       </div>
 
       <div className="max-h-[70vh] overflow-auto">
-        <table className="w-full border-collapse text-center text-[11.5px]">
+        <table className="w-full border-collapse text-center text-[13.5px]">
           <thead>
-            <tr>
-              <th
-                colSpan={4}
-                className="sticky top-0 z-10 h-7 border-l border-white/25 bg-[#9b1b30] px-2.5 font-medium text-white whitespace-nowrap"
-              >
-                Camera
-              </th>
-              <th
-                colSpan={reportData.SL.length}
-                className="sticky top-0 z-10 h-7 border-l border-white/25 bg-[#9b1b30] px-2.5 font-medium text-white whitespace-nowrap"
-              >
-                {selectedDate} &middot; half-hourly status
-              </th>
-              <th
-                colSpan={reportData.ds.length}
-                className="sticky top-0 z-10 h-7 border-l border-white/25 bg-[#9b1b30] px-2.5 font-medium text-white whitespace-nowrap"
-              >
-                Month view &middot; last status of each day
-              </th>
-              <th
-                colSpan={6}
-                className="sticky top-0 z-10 h-7 border-l border-white/25 bg-[#9b1b30] px-2.5 font-medium text-white whitespace-nowrap"
-              >
-                Month summary
-              </th>
-            </tr>
             <tr>
               {[
                 "S.No",
                 "Project Name",
                 "Camera Availability",
                 "Camera Name",
-                ...reportData.SL.map((k) => dataset.slots[k]),
-                ...reportData.ds,
                 "Latest Status",
                 "Monitored Days",
                 "Total Days Inactive",
@@ -789,11 +816,64 @@ export function CctvReportView() {
               ].map((h, i) => (
                 <th
                   key={`${h}-${i}`}
-                  className="sticky top-7 z-10 h-7 whitespace-nowrap bg-[#5a1315] px-2.5 font-medium text-white"
+                  className="sticky top-0 z-10 h-11 whitespace-nowrap border-r border-slate-200 bg-white px-3.5 text-xs font-bold uppercase tracking-wider text-[#8B1E3F] shadow-[inset_0_-2px_0_#8B1E3F]"
                 >
                   {h}
                 </th>
               ))}
+              {reportData.ds.flatMap((d) => {
+                const clickable = hasReadingsOnDate(dataset, d);
+                const isExpanded = detailExpandedDate === d;
+                const dateTh = (
+                  <th
+                    key={`d-${d}`}
+                    onClick={clickable ? () => toggleDetailDate(d) : undefined}
+                    title={
+                      clickable
+                        ? isExpanded
+                          ? `Hide half-hourly intervals for ${d}`
+                          : `Click to view half-hourly intervals for ${d}`
+                        : "No readings recorded"
+                    }
+                    className={cn(
+                      "sticky top-0 z-10 h-11 whitespace-nowrap border-r border-slate-200 px-3.5 text-xs font-bold uppercase tracking-wider shadow-[inset_0_-2px_0_#8B1E3F] transition-colors last:border-r-0",
+                      isExpanded
+                        ? "bg-[#8B1E3F] text-white shadow-[inset_0_-2px_0_#6B142E]"
+                        : "bg-white text-[#8B1E3F]",
+                      clickable &&
+                        (isExpanded
+                          ? "cursor-pointer select-none hover:bg-[#731734]"
+                          : "cursor-pointer select-none hover:bg-[#FDF2F4]")
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      <span>{d}</span>
+                      {clickable &&
+                        (isExpanded ? (
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                        ))}
+                    </span>
+                  </th>
+                );
+                if (!isExpanded) return [dateTh];
+                return [
+                  dateTh,
+                  ...reportData.SL.map((k, slotOrder) => (
+                    <th
+                      key={`s-${d}-${k}`}
+                      title={`${d} · ${dataset.slots[k]}`}
+                      className={cn(
+                        "sticky top-0 z-10 h-11 whitespace-nowrap border-r border-[#F3D5DE] bg-[#FDF2F4] px-3 text-[11.5px] font-bold uppercase tracking-wide text-[#8B1E3F] shadow-[inset_0_-2px_0_#8B1E3F]",
+                        slotOrder === 0 && "border-l-2 border-l-[#8B1E3F]/50"
+                      )}
+                    >
+                      {dataset.slots[k]}
+                    </th>
+                  )),
+                ];
+              })}
             </tr>
           </thead>
           <tbody>
@@ -801,63 +881,126 @@ export function CctvReportView() {
               ({ c, na, st, m, ia, cd, ff, up }, idx) => (
                 <tr
                   key={`${c.sno}-${c.name}-${idx}`}
-                  className="border-b border-[#f3e6df] hover:bg-[#fff6f1]"
+                  className="border-b border-slate-200/80 text-slate-700 odd:bg-white even:bg-[#F8FAFC] hover:bg-[#F1F5F9] [&_td]:border-r [&_td]:border-slate-200/70 [&_td:last-child]:border-r-0"
                 >
-                  <td className="whitespace-nowrap px-2.5 py-1.5">
+                  <td className="whitespace-nowrap px-3.5 py-3 text-slate-600">
                     {c.sno}
                   </td>
-                  <td className="whitespace-nowrap px-2.5 py-1.5 text-left">
+                  <td className="whitespace-nowrap px-3.5 py-3 text-left text-slate-700">
                     {c.project}
                   </td>
-                  <td className="whitespace-nowrap px-2.5 py-1.5">
+                  <td className="whitespace-nowrap px-3.5 py-3 text-slate-600">
                     {c.avail}
                   </td>
-                  <td className="whitespace-nowrap px-2.5 py-1.5 text-left">
+                  <td className="whitespace-nowrap px-3.5 py-3 text-left font-medium text-slate-800">
                     {c.name}
                   </td>
-                  {reportData.SL.map((k) => (
-                    <StatusCell key={k} val={ch0(c, selectedDate, k)} />
-                  ))}
-                  {reportData.ds.map((d) =>
-                    na ? (
-                      <td
-                        key={d}
-                        className="whitespace-nowrap px-2.5 py-1.5 text-[#b9a3a0]"
-                      >
-                        NA
-                      </td>
-                    ) : hasReadingsOnDate(dataset, d) ? (
-                      <StatusCell key={d} val={dayStatus(c, d)} />
-                    ) : (
-                      <td
-                        key={d}
-                        className="whitespace-nowrap px-2.5 py-1.5 text-[#b9a3a0]"
-                      >
-                        –
-                      </td>
-                    )
+                  {na ? (
+                    <td className="whitespace-nowrap px-3.5 py-3 text-slate-400">
+                      NA
+                    </td>
+                  ) : (
+                    <StatusCell val={st[m - 1] || "-"} />
                   )}
-                  <StatusCell val={na ? "-" : st[m - 1] || "-"} />
-                  <td className="whitespace-nowrap px-2.5 py-1.5">
-                    {na ? "" : m}
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-1.5">
-                    {na ? "" : ia}
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-1.5">
-                    {na ? "" : cd}
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-1.5">
-                    {up}
+                  <td
+                    className={cn(
+                      "whitespace-nowrap px-3.5 py-3",
+                      na && "text-slate-400"
+                    )}
+                  >
+                    {na ? "NA" : m}
                   </td>
                   <td
                     className={cn(
-                      "whitespace-nowrap px-2.5 py-1.5",
-                      ff && "bg-[#fff3da] font-semibold text-[#8a5a00]"
+                      "whitespace-nowrap px-3.5 py-3",
+                      na ? "text-slate-400" : ia > 0 && "font-medium text-[#DC2626]"
                     )}
                   >
-                    {na ? "" : ff ? "Yes" : "No"}
+                    {na ? "NA" : ia}
                   </td>
+                  <td
+                    className={cn(
+                      "whitespace-nowrap px-3.5 py-3",
+                      na ? "text-slate-400" : cd > 0 && "font-medium text-[#DC2626]"
+                    )}
+                  >
+                    {na ? "NA" : cd}
+                  </td>
+                  <td
+                    className={cn(
+                      "whitespace-nowrap px-3.5 py-3",
+                      na ? "text-slate-400" : "font-semibold text-slate-800"
+                    )}
+                  >
+                    {na ? "NA" : up}
+                  </td>
+                  <td
+                    className={cn(
+                      "whitespace-nowrap px-3.5 py-3",
+                      na
+                        ? "text-slate-400"
+                        : ff && "font-semibold text-[#B45309]"
+                    )}
+                  >
+                    {na ? "NA" : ff ? "Yes" : "No"}
+                  </td>
+                  {reportData.ds.flatMap((d) => {
+                    const clickable = hasReadingsOnDate(dataset, d);
+                    const isExpanded = detailExpandedDate === d;
+                    const dayCell = na ? (
+                      <td
+                        key={d}
+                        onClick={
+                          clickable ? () => toggleDetailDate(d) : undefined
+                        }
+                        className={cn(
+                          "whitespace-nowrap px-3.5 py-3 text-slate-400",
+                          clickable && "cursor-pointer",
+                          isExpanded && "bg-[#FDF2F4]/60"
+                        )}
+                      >
+                        NA
+                      </td>
+                    ) : clickable ? (
+                      <StatusCell
+                        key={d}
+                        val={dayStatus(c, d)}
+                        onClick={() => toggleDetailDate(d)}
+                        title={
+                          isExpanded
+                            ? `Hide half-hourly intervals for ${d}`
+                            : `Click to view half-hourly intervals for ${d}`
+                        }
+                        className={cn(
+                          "cursor-pointer hover:underline",
+                          isExpanded && "bg-[#FDF2F4]/60"
+                        )}
+                      />
+                    ) : (
+                      <td
+                        key={d}
+                        className="whitespace-nowrap px-3.5 py-3 text-slate-300"
+                      >
+                        –
+                      </td>
+                    );
+
+                    if (!isExpanded) return [dayCell];
+                    return [
+                      dayCell,
+                      ...reportData.SL.map((k, slotOrder) => (
+                        <StatusCell
+                          key={`${d}-${k}`}
+                          val={ch0(c, d, k)}
+                          className={
+                            slotOrder === 0
+                              ? "border-l-2 border-l-[#8B1E3F]/40"
+                              : undefined
+                          }
+                        />
+                      )),
+                    ];
+                  })}
                 </tr>
               )
             )}
@@ -865,7 +1008,7 @@ export function CctvReportView() {
           <tfoot>
             {(["Active", "Inactive", "Uptime %"] as const).map(
               (label, j) => {
-                const bottomPx = (2 - j) * 28;
+                const bottomPx = (2 - j) * 34;
                 const fmtMetric = (arr: [number, number][]) =>
                   arr.map((x) =>
                     x[0] + x[1] === 0
@@ -874,49 +1017,51 @@ export function CctvReportView() {
                         ? String(x[j])
                         : `${pct(x[0], x[1])}%`
                   );
+                const formattedDayCounts = fmtMetric(reportData.dayCounts);
+                const formattedSlotCounts = fmtMetric(reportData.slotCounts);
                 return (
-                  <tr key={label} className="font-semibold">
+                  <tr
+                    key={label}
+                    className="font-bold text-slate-900 [&_td]:border-r [&_td]:border-[#D5E6FA] [&_td:last-child]:border-r-0"
+                  >
                     <td
+                      colSpan={10}
                       style={{ bottom: bottomPx }}
-                      className="sticky z-10 h-7 bg-[#fbf0ea] px-2.5 shadow-[0_-1px_0_#ecd8cf]"
-                    />
-                    <td
-                      style={{ bottom: bottomPx }}
-                      className="sticky z-10 h-7 bg-[#fbf0ea] px-2.5 text-left shadow-[0_-1px_0_#ecd8cf]"
+                      className="sticky z-10 h-[34px] whitespace-nowrap bg-[#EBF4FF] px-3.5 text-right text-slate-900 shadow-[inset_0_1px_0_#cbd5e1]"
                     >
                       {label}
                     </td>
-                    <td
-                      style={{ bottom: bottomPx }}
-                      className="sticky z-10 h-7 bg-[#fbf0ea] px-2.5 shadow-[0_-1px_0_#ecd8cf]"
-                    />
-                    <td
-                      style={{ bottom: bottomPx }}
-                      className="sticky z-10 h-7 bg-[#fbf0ea] px-2.5 shadow-[0_-1px_0_#ecd8cf]"
-                    />
-                    {fmtMetric(reportData.slotCounts).map((val, idx) => (
-                      <td
-                        key={`s-${idx}`}
-                        style={{ bottom: bottomPx }}
-                        className="sticky z-10 h-7 bg-[#fbf0ea] px-2.5 shadow-[0_-1px_0_#ecd8cf]"
-                      >
-                        {val}
-                      </td>
-                    ))}
-                    {fmtMetric(reportData.dayCounts).map((val, idx) => (
-                      <td
-                        key={`d-${idx}`}
-                        style={{ bottom: bottomPx }}
-                        className="sticky z-10 h-7 bg-[#fbf0ea] px-2.5 shadow-[0_-1px_0_#ecd8cf]"
-                      >
-                        {val}
-                      </td>
-                    ))}
-                    <td
-                      colSpan={6}
-                      style={{ bottom: bottomPx }}
-                      className="sticky z-10 h-7 bg-[#fbf0ea] px-2.5 shadow-[0_-1px_0_#ecd8cf]"
-                    />
+                    {reportData.ds.flatMap((d, idx) => {
+                      const isExpanded = detailExpandedDate === d;
+                      const dayTd = (
+                        <td
+                          key={`d-${idx}`}
+                          style={{ bottom: bottomPx }}
+                          className={cn(
+                            "sticky z-10 h-[34px] px-3.5 text-slate-900 shadow-[inset_0_1px_0_#cbd5e1]",
+                            isExpanded ? "bg-[#DCEBFE]" : "bg-[#EBF4FF]"
+                          )}
+                        >
+                          {formattedDayCounts[idx]}
+                        </td>
+                      );
+                      if (!isExpanded) return [dayTd];
+                      return [
+                        dayTd,
+                        ...formattedSlotCounts.map((val, sIdx) => (
+                          <td
+                            key={`s-${d}-${sIdx}`}
+                            style={{ bottom: bottomPx }}
+                            className={cn(
+                              "sticky z-10 h-[34px] bg-[#E3EFFC] px-3 text-slate-900 shadow-[inset_0_1px_0_#cbd5e1]",
+                              sIdx === 0 && "border-l-2 border-l-[#8B1E3F]/40"
+                            )}
+                          >
+                            {val}
+                          </td>
+                        )),
+                      ];
+                    })}
                   </tr>
                 );
               }
@@ -928,10 +1073,10 @@ export function CctvReportView() {
   );
 
   return (
-    <div className="flex flex-col gap-3 pb-6 text-[13px] text-[#3b1f22]">
+    <div className="flex flex-col gap-3.5 pb-6 text-[13px] text-slate-700">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-md border border-[#ecd8cf] bg-[#fdf3ee] px-3 py-2">
-        <h2 className="mr-1.5 text-[17px] font-medium text-[#5a1315]">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <h2 className="mr-1.5 text-[16px] font-bold text-[#8B1E3F]">
           CCTV Report
         </h2>
 
@@ -942,7 +1087,7 @@ export function CctvReportView() {
           aria-label="Date"
           value={selectedDate}
           onChange={(e) => handleDateChange(e.target.value)}
-          className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3b1f22] outline-none focus:border-[#9b1b30]"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
         >
           {dataset.dates.map((d) => (
             <option key={d} value={d}>
@@ -961,7 +1106,7 @@ export function CctvReportView() {
           aria-label="Snapshot time"
           value={selectedSlot}
           onChange={(e) => setSelectedSlot(Number(e.target.value))}
-          className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3b1f22] outline-none focus:border-[#9b1b30]"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
         >
           {dataset.slots.map((slotLabel, k) => {
             const [a, b] = countAtSlot(availableCameras, selectedDate, k);
@@ -974,20 +1119,20 @@ export function CctvReportView() {
           })}
         </select>
 
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#8a6a6c] select-none">
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 select-none">
           <input
             type="checkbox"
             checked={useMock}
             onChange={(e) => handleMockToggle(e.target.checked)}
-            className="h-3.5 w-3.5 accent-[#9b1b30]"
+            className="h-3.5 w-3.5 accent-[#8B1E3F]"
           />
           Mock data
         </label>
       </div>
 
       {!dateHasReadings ? (
-        <div className="rounded-lg border border-[#ecd8cf] bg-white px-5 py-12 text-center text-[#8a6a6c]">
-          <p className="font-semibold text-[#3b1f22]">
+        <div className="rounded-xl border border-slate-200 bg-white px-5 py-12 text-center text-slate-500 shadow-sm">
+          <p className="font-semibold text-slate-800">
             No readings for {selectedDate} yet
           </p>
           <p className="mt-1 text-xs">
@@ -1003,10 +1148,10 @@ export function CctvReportView() {
                 title="Total Projects"
                 value={projectsGrouped.length}
                 icon={<Building2 className="h-4 w-4" />}
-                cardClass="border-[#E8CFD2] border-l-4 border-l-[#8B1E3F] bg-gradient-to-br from-white via-[#FDF6F6] to-[#F7E6E8]"
-                titleTone="text-[#7A1C33]"
+                cardClass="border-slate-200 border-l-4 border-l-[#8B1E3F] bg-gradient-to-br from-white via-[#FDF8F9] to-[#F8EBEF]"
+                titleTone="text-[#8B1E3F]"
                 iconTone="bg-[#8B1E3F]/10 text-[#8B1E3F]"
-                valueTone="text-[#5a1315]"
+                valueTone="text-slate-900"
                 legend={[
                   {
                     label: "With Cameras",
@@ -1026,16 +1171,16 @@ export function CctvReportView() {
                 title="Total Cameras"
                 value={availableCameras.length}
                 icon={<Video className="h-4 w-4" />}
-                cardClass="border-[#E8D5CB] border-l-4 border-l-[#B45309] bg-gradient-to-br from-white via-[#FDF8F4] to-[#F8EAE0]"
-                titleTone="text-[#8A4112]"
-                iconTone="bg-amber-500/15 text-amber-800"
-                valueTone="text-[#5a1315]"
+                cardClass="border-slate-200 border-l-4 border-l-amber-600 bg-gradient-to-br from-white via-amber-50/40 to-amber-50"
+                titleTone="text-amber-800"
+                iconTone="bg-amber-500/15 text-amber-700"
+                valueTone="text-slate-900"
                 legend={[
                   { label: "PTZ", value: dashData.ptzCount, color: MR },
                   {
                     label: "Bullet",
                     value: dashData.bulletCount,
-                    color: "#d9962b",
+                    color: "#d97706",
                   },
                   {
                     label: "Projects",
@@ -1049,10 +1194,10 @@ export function CctvReportView() {
                 title="Total Active"
                 value={dashData.activeCount}
                 icon={<CheckCircle2 className="h-4 w-4" />}
-                cardClass="border-emerald-200 border-l-4 border-l-[#1f9d57] bg-gradient-to-br from-white via-emerald-50/70 to-emerald-100/80"
+                cardClass="border-emerald-200 border-l-4 border-l-[#16a34a] bg-gradient-to-br from-white via-emerald-50/60 to-emerald-100/70"
                 titleTone="text-emerald-800"
-                iconTone="bg-emerald-500/15 text-[#1f9d57]"
-                valueTone="text-[#1f9d57]"
+                iconTone="bg-emerald-500/15 text-[#16a34a]"
+                valueTone="text-[#15803d]"
                 legend={[
                   {
                     label: "Share",
@@ -1063,7 +1208,7 @@ export function CctvReportView() {
                   {
                     label: "Bullet",
                     value: dashData.activeBullet,
-                    color: "#059669",
+                    color: "#15803d",
                   },
                 ]}
               />
@@ -1072,10 +1217,10 @@ export function CctvReportView() {
                 title="Total Inactive"
                 value={dashData.inactiveCount}
                 icon={<VideoOff className="h-4 w-4" />}
-                cardClass="border-red-200 border-l-4 border-l-[#c62828] bg-gradient-to-br from-white via-red-50/70 to-red-100/80"
+                cardClass="border-red-200 border-l-4 border-l-[#dc2626] bg-gradient-to-br from-white via-red-50/60 to-red-100/70"
                 titleTone="text-red-800"
-                iconTone="bg-red-500/15 text-[#c62828]"
-                valueTone="text-[#c62828]"
+                iconTone="bg-red-500/15 text-[#dc2626]"
+                valueTone="text-[#b91c1c]"
                 legend={[
                   {
                     label: "All-day Down",
@@ -1088,7 +1233,7 @@ export function CctvReportView() {
                       0,
                       dashData.inactiveCount - dashData.neverActiveCount
                     ),
-                    color: "#d9962b",
+                    color: "#d97706",
                   },
                 ]}
               />
@@ -1097,10 +1242,10 @@ export function CctvReportView() {
                 title="Network Uptime"
                 value={fmtPct(dashData.uptimePct)}
                 icon={<Activity className="h-4 w-4" />}
-                cardClass="border-[#E4CDD0] border-l-4 border-l-[#5a1315] bg-gradient-to-br from-white via-[#FDF6F6] to-[#F2E2E5]"
-                titleTone="text-[#5a1315]"
-                iconTone="bg-[#5a1315]/10 text-[#5a1315]"
-                valueTone="text-[#5a1315]"
+                cardClass="border-slate-200 border-l-4 border-l-[#8B1E3F] bg-gradient-to-br from-white via-slate-50 to-rose-50/70"
+                titleTone="text-[#8B1E3F]"
+                iconTone="bg-[#8B1E3F]/10 text-[#8B1E3F]"
+                valueTone="text-[#8B1E3F]"
                 legend={[
                   {
                     label: "All Online",
@@ -1122,12 +1267,14 @@ export function CctvReportView() {
             </div>
 
             {/* Charts Grid */}
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
               {/* Doughnut */}
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-4">
-                <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Camera status
-                </h3>
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-4">
+                <div className="border-b border-slate-200 bg-white px-4 py-2.5">
+                  <h3 className="text-[13.5px] font-bold text-[#8B1E3F]">
+                    Camera status
+                  </h3>
+                </div>
                 <div className="p-3.5">
                   <div className="h-[260px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -1150,8 +1297,8 @@ export function CctvReportView() {
                         <Tooltip
                           contentStyle={{
                             fontSize: 12,
-                            borderRadius: 6,
-                            borderColor: "#ecd8cf",
+                            borderRadius: 8,
+                            borderColor: "#e2e8f0",
                           }}
                         />
                         <Legend
@@ -1168,34 +1315,77 @@ export function CctvReportView() {
               </div>
 
               {/* Intraday trend */}
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-8">
-                <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Status Trend
-                </h3>
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-8">
+                <div className="border-b border-slate-200 bg-white px-4 py-2.5">
+                  <h3 className="text-[13.5px] font-bold text-[#8B1E3F]">
+                    Status Trend
+                  </h3>
+                </div>
                 <div className="p-3.5">
                   <div className="h-[260px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
                         data={dashData.intradaySeries}
-                        margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                        margin={{ top: 10, right: 18, left: -10, bottom: 4 }}
                       >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f3e6df" />
+                        <defs>
+                          <linearGradient
+                            id="cctvActiveTrendFill"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop offset="5%" stopColor={G} stopOpacity={0.28} />
+                            <stop offset="95%" stopColor={G} stopOpacity={0.03} />
+                          </linearGradient>
+                          <linearGradient
+                            id="cctvInactiveTrendFill"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop offset="5%" stopColor={R} stopOpacity={0.24} />
+                            <stop offset="95%" stopColor={R} stopOpacity={0.03} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          vertical={false}
+                          stroke="#f1f5f9"
+                        />
                         <XAxis
                           dataKey="slot"
-                          tick={{ fontSize: 10, fill: "#8a6a6c" }}
-                          interval={3}
+                          tick={{ fontSize: 10.5, fill: "#64748b" }}
+                          interval={
+                            dashData.intradaySeries.length > 14 ? 1 : 0
+                          }
+                          tickMargin={6}
                           tickLine={false}
+                          axisLine={{ stroke: "#e2e8f0" }}
                         />
                         <YAxis
-                          tick={{ fontSize: 10, fill: "#8a6a6c" }}
+                          allowDecimals={false}
+                          domain={[
+                            0,
+                            (dataMax: number) =>
+                              dataMax > 0 ? Math.ceil(dataMax * 1.12) : 10,
+                          ]}
+                          tick={{ fontSize: 10.5, fill: "#64748b" }}
                           tickLine={false}
+                          axisLine={false}
                         />
                         <Tooltip
                           contentStyle={{
                             fontSize: 12,
-                            borderRadius: 6,
-                            borderColor: "#ecd8cf",
+                            borderRadius: 8,
+                            borderColor: "#e2e8f0",
                           }}
+                          formatter={(value, name) => [
+                            `${value} cameras`,
+                            name,
+                          ]}
                         />
                         <Legend
                           verticalAlign="top"
@@ -1208,18 +1398,20 @@ export function CctvReportView() {
                           type="monotone"
                           dataKey="Active"
                           stroke={G}
-                          fill={G}
-                          fillOpacity={0.14}
-                          strokeWidth={2}
+                          fill="url(#cctvActiveTrendFill)"
+                          strokeWidth={2.25}
+                          dot={{ r: 2.5, fill: G, strokeWidth: 0 }}
+                          activeDot={{ r: 4.5, fill: G, stroke: "#fff", strokeWidth: 1.5 }}
                           connectNulls={false}
                         />
                         <Area
                           type="monotone"
                           dataKey="Inactive"
                           stroke={R}
-                          fill={R}
-                          fillOpacity={0.14}
-                          strokeWidth={2}
+                          fill="url(#cctvInactiveTrendFill)"
+                          strokeWidth={2.25}
+                          dot={{ r: 2.5, fill: R, strokeWidth: 0 }}
+                          activeDot={{ r: 4.5, fill: R, stroke: "#fff", strokeWidth: 1.5 }}
                           connectNulls={false}
                         />
                       </AreaChart>
@@ -1229,10 +1421,12 @@ export function CctvReportView() {
               </div>
 
               {/* Daily uptime across the month */}
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-7">
-                <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Daily Status
-                </h3>
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-7">
+                <div className="border-b border-slate-200 bg-white px-4 py-2.5">
+                  <h3 className="text-[13.5px] font-bold text-[#8B1E3F]">
+                    Daily Status
+                  </h3>
+                </div>
                 <div className="p-3.5">
                   <div className="h-[260px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -1243,18 +1437,20 @@ export function CctvReportView() {
                         <CartesianGrid
                           strokeDasharray="3 3"
                           vertical={false}
-                          stroke="#f3e6df"
+                          stroke="#f1f5f9"
                         />
                         <XAxis
                           dataKey="day"
-                          tick={{ fontSize: 10, fill: "#8a6a6c" }}
+                          tick={{ fontSize: 10.5, fill: "#64748b" }}
                           tickLine={false}
+                          axisLine={{ stroke: "#e2e8f0" }}
                         />
                         <YAxis
                           domain={[0, 100]}
                           tickFormatter={(v) => `${v}%`}
-                          tick={{ fontSize: 10, fill: "#8a6a6c" }}
+                          tick={{ fontSize: 10.5, fill: "#64748b" }}
                           tickLine={false}
+                          axisLine={false}
                         />
                         <Tooltip
                           formatter={(value: unknown) =>
@@ -1265,8 +1461,8 @@ export function CctvReportView() {
                           }
                           contentStyle={{
                             fontSize: 12,
-                            borderRadius: 6,
-                            borderColor: "#ecd8cf",
+                            borderRadius: 8,
+                            borderColor: "#e2e8f0",
                           }}
                         />
                         <Bar dataKey="uptime" radius={[3, 3, 0, 0]}>
@@ -1274,7 +1470,7 @@ export function CctvReportView() {
                             <Cell
                               key={entry.fullDate}
                               fill={
-                                entry.fullDate === selectedDate ? MR : "#d9b3b3"
+                                entry.fullDate === selectedDate ? MR : "#e2c6ce"
                               }
                             />
                           ))}
@@ -1286,26 +1482,28 @@ export function CctvReportView() {
               </div>
 
               {/* Insights */}
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-5">
-                <h3 className="bg-[#5a1315] px-3.5 py-2 text-[12.5px] font-medium text-white">
-                  Insights
-                </h3>
-                <div className="p-3.5">
-                  <ul className="divide-y divide-dashed divide-[#ecd8cf]">
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-5">
+                <div className="border-b border-slate-200 bg-white px-4 py-2.5">
+                  <h3 className="text-[13.5px] font-bold text-[#8B1E3F]">
+                    Insights
+                  </h3>
+                </div>
+                <div className="p-4">
+                  <ul className="divide-y divide-slate-100">
                     {dashData.insights.map((item) => (
                       <li
                         key={item.label}
-                        className="flex items-center justify-between gap-2.5 py-2 leading-snug first:pt-0 last:pb-0"
+                        className="flex items-center justify-between gap-2.5 py-2.5 leading-snug text-slate-700 first:pt-0 last:pb-0"
                       >
                         <span>{item.label}</span>
                         <b
                           className={cn(
-                            "text-[15px] font-bold",
+                            "text-[15px] font-bold tabular-nums",
                             item.tone === "g"
-                              ? "text-[#1f9d57]"
+                              ? "text-[#15803d]"
                               : item.tone === "r"
-                                ? "text-[#c62828]"
-                                : "text-[#9b1b30]"
+                                ? "text-[#b91c1c]"
+                                : "text-[#8B1E3F]"
                           )}
                         >
                           {item.value}
@@ -1317,50 +1515,52 @@ export function CctvReportView() {
               </div>
 
               {/* Project wise Status */}
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-12">
-                <div className="flex items-center justify-between gap-2 bg-[#5a1315] px-3.5 py-2 text-white">
-                  <h3 className="text-sm font-semibold">Project wise Status</h3>
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-12">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+                  <h3 className="text-[14px] font-bold text-[#8B1E3F]">
+                    Project wise Status
+                  </h3>
                   <button
                     type="button"
                     onClick={exportProjectStatusCsv}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#9b1b30] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#7d1526]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#8B1E3F] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#731734]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Export
                   </button>
                 </div>
-                <div className="p-3.5">
+                <div className="p-0">
                   {dashData.filteredProjects.length === 0 ? (
-                    <div className="py-12 text-center text-sm text-[#8a6a6c]">
+                    <div className="py-12 text-center text-sm text-slate-400">
                       No projects in this group.
                     </div>
                   ) : (
                     <div className="max-h-[620px] overflow-auto">
-                      <table className="w-full border-collapse text-[13px]">
+                      <table className="w-full border-collapse text-[13.5px]">
                         <thead>
-                          <tr className="border-b border-[#ecd8cf] bg-white text-center font-semibold text-[#8a6a6c]">
-                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-4 py-2.5">
+                          <tr className="bg-white text-center text-xs font-bold uppercase tracking-wider text-[#8B1E3F]">
+                            <th className="sticky top-0 z-10 h-11 whitespace-nowrap border-r border-slate-200 bg-white px-4 shadow-[inset_0_-2px_0_#8B1E3F]">
                               S.No
                             </th>
-                            <th className="sticky top-0 z-10 w-full whitespace-nowrap bg-white px-4 py-2.5">
+                            <th className="sticky top-0 z-10 h-11 w-full whitespace-nowrap border-r border-slate-200 bg-white px-4 shadow-[inset_0_-2px_0_#8B1E3F]">
                               Project
                             </th>
-                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                            <th className="sticky top-0 z-10 h-11 whitespace-nowrap border-r border-slate-200 bg-white px-6 shadow-[inset_0_-2px_0_#8B1E3F]">
                               Cameras Available
                             </th>
-                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                            <th className="sticky top-0 z-10 h-11 whitespace-nowrap border-r border-slate-200 bg-white px-6 shadow-[inset_0_-2px_0_#8B1E3F]">
                               Active Now
                             </th>
-                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                            <th className="sticky top-0 z-10 h-11 whitespace-nowrap border-r border-slate-200 bg-white px-6 shadow-[inset_0_-2px_0_#8B1E3F]">
                               Inactive Now
                             </th>
-                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                            <th className="sticky top-0 z-10 h-11 whitespace-nowrap border-r border-slate-200 bg-white px-6 shadow-[inset_0_-2px_0_#8B1E3F]">
                               Status
                             </th>
-                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                            <th className="sticky top-0 z-10 h-11 whitespace-nowrap border-r border-slate-200 bg-white px-6 shadow-[inset_0_-2px_0_#8B1E3F]">
                               Availability
                             </th>
-                            <th className="sticky top-0 z-10 whitespace-nowrap bg-white px-6 py-2.5">
+                            <th className="sticky top-0 z-10 h-11 whitespace-nowrap bg-white px-6 shadow-[inset_0_-2px_0_#8B1E3F]">
                               Status
                             </th>
                           </tr>
@@ -1369,12 +1569,12 @@ export function CctvReportView() {
                           {dashData.filteredProjects.map((x, idx) => {
                             const n = x.a + x.b;
                             const statusClass = !n
-                              ? "bg-[#fff3da] text-[#8a5a00]"
+                              ? "bg-[#FEF3C7] text-[#B45309]"
                               : !x.b
-                                ? "bg-[#e6f6ed] text-[#13683b]"
+                                ? "bg-[#DCFCE7] text-[#15803D]"
                                 : !x.a
-                                  ? "bg-[#fdeaea] text-[#c62828]"
-                                  : "bg-[#fff3da] text-[#8a5a00]";
+                                  ? "bg-[#FEE2E2] text-[#B91C1C]"
+                                  : "bg-[#FEF3C7] text-[#B45309]";
                             const statusLabel = !n
                               ? "No reading"
                               : !x.b
@@ -1385,31 +1585,31 @@ export function CctvReportView() {
                             return (
                               <tr
                                 key={x.p.sno}
-                                className="border-b border-dashed border-[#ecd8cf] hover:bg-[#fff6f1]"
+                                className="border-b border-slate-200/80 text-slate-700 odd:bg-white even:bg-[#F8FAFC] hover:bg-[#F1F5F9] [&_td]:border-r [&_td]:border-slate-200/70 [&_td:last-child]:border-r-0"
                               >
-                                <td className="whitespace-nowrap px-4 py-2.5 text-center text-sm font-semibold text-[#8a6a6c]">
+                                <td className="whitespace-nowrap px-4 py-3 text-center text-slate-600">
                                   {idx + 1}
                                 </td>
-                                <td className="px-4 py-2.5 text-center text-sm font-semibold">
+                                <td className="px-4 py-3 text-center font-medium text-slate-800">
                                   {x.p.name}
                                 </td>
-                                <td className="whitespace-nowrap px-6 py-2.5 text-center text-[15px] font-semibold text-[#3b1f22]">
+                                <td className="whitespace-nowrap px-6 py-3 text-center font-medium text-slate-800">
                                   {x.p.cs.length}
                                 </td>
-                                <td className="whitespace-nowrap px-6 py-2.5 text-center text-[15px] font-semibold text-[#1f9d57]">
+                                <td className="whitespace-nowrap px-6 py-3 text-center font-semibold text-[#15803D]">
                                   {x.a}
                                 </td>
                                 <td
                                   className={cn(
-                                    "whitespace-nowrap px-6 py-2.5 text-center text-[15px] font-semibold",
+                                    "whitespace-nowrap px-6 py-3 text-center font-semibold",
                                     x.b > 0
-                                      ? "text-[#c62828]"
-                                      : "text-[#b9a3a0]"
+                                      ? "text-[#DC2626]"
+                                      : "text-slate-400"
                                   )}
                                 >
                                   {x.b}
                                 </td>
-                                <td className="whitespace-nowrap px-6 py-2.5">
+                                <td className="whitespace-nowrap px-6 py-3">
                                   <div className="flex items-center justify-start gap-1">
                                     {[...x.p.cs]
                                       .sort((c1, c2) => {
@@ -1446,23 +1646,23 @@ export function CctvReportView() {
                                             className={cn(
                                               "inline-block h-6 w-11 rounded-[4px]",
                                               st === "A"
-                                                ? "bg-[#1f9d57]"
+                                                ? "bg-[#16a34a]"
                                                 : st === "I"
-                                                  ? "bg-[#c62828]"
-                                                  : "bg-[#d8c9c6]"
+                                                  ? "bg-[#dc2626]"
+                                                  : "bg-slate-200"
                                             )}
                                           />
                                         );
                                       })}
                                   </div>
                                 </td>
-                                <td className="whitespace-nowrap px-6 py-2.5 text-center text-[15px] font-semibold">
+                                <td className="whitespace-nowrap px-6 py-3 text-center font-semibold text-slate-800">
                                   {fmtPct(pct(x.a, x.b))}
                                 </td>
-                                <td className="whitespace-nowrap px-6 py-2.5 text-center">
+                                <td className="whitespace-nowrap px-6 py-3 text-center">
                                   <span
                                     className={cn(
-                                      "inline-block rounded-full px-3 py-0.5 text-xs font-semibold",
+                                      "inline-block rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-wide",
                                       statusClass
                                     )}
                                   >
@@ -1473,6 +1673,34 @@ export function CctvReportView() {
                             );
                           })}
                         </tbody>
+                        <tfoot>
+                          <tr className="bg-[#EBF4FF] font-bold text-slate-900 [&_td]:border-r [&_td]:border-[#D5E6FA] [&_td:last-child]:border-r-0">
+                            <td
+                              colSpan={2}
+                              className="sticky bottom-0 z-10 bg-[#EBF4FF] px-4 py-3 text-left shadow-[inset_0_1px_0_#cbd5e1]"
+                            >
+                              Total
+                            </td>
+                            <td className="sticky bottom-0 z-10 bg-[#EBF4FF] px-6 py-3 text-center shadow-[inset_0_1px_0_#cbd5e1]">
+                              {availableCameras.length}
+                            </td>
+                            <td className="sticky bottom-0 z-10 bg-[#EBF4FF] px-6 py-3 text-center text-[#15803D] shadow-[inset_0_1px_0_#cbd5e1]">
+                              {dashData.activeCount}
+                            </td>
+                            <td className="sticky bottom-0 z-10 bg-[#EBF4FF] px-6 py-3 text-center text-[#DC2626] shadow-[inset_0_1px_0_#cbd5e1]">
+                              {dashData.inactiveCount}
+                            </td>
+                            <td className="sticky bottom-0 z-10 bg-[#EBF4FF] px-6 py-3 text-center shadow-[inset_0_1px_0_#cbd5e1]">
+                              –
+                            </td>
+                            <td className="sticky bottom-0 z-10 bg-[#EBF4FF] px-6 py-3 text-center shadow-[inset_0_1px_0_#cbd5e1]">
+                              {fmtPct(dashData.uptimePct)}
+                            </td>
+                            <td className="sticky bottom-0 z-10 bg-[#EBF4FF] px-6 py-3 text-center shadow-[inset_0_1px_0_#cbd5e1]">
+                              –
+                            </td>
+                          </tr>
+                        </tfoot>
                       </table>
                     </div>
                   )}
@@ -1480,18 +1708,18 @@ export function CctvReportView() {
               </div>
 
               {/* Camera wise status table */}
-              <div className="overflow-hidden rounded-lg border border-[#ecd8cf] bg-white lg:col-span-12">
-                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ecd8cf] bg-white px-3.5 py-2.5">
-                  <h3 className="text-sm font-semibold text-[#5a1315]">
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-12">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-4 py-3">
+                  <h3 className="text-[14px] font-bold text-[#8B1E3F]">
                     Camera wise status
                   </h3>
 
-                  <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-[#3b1f22]">
+                  <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-slate-700">
                     <select
                       aria-label="Filter Camera wise status by Project"
                       value={attnProject}
                       onChange={(e) => setAttnProject(e.target.value)}
-                      className="max-w-[190px] rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-[#9b1b30]"
+                      className="max-w-[190px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
                     >
                       <option value="all">All Projects</option>
                       {availProjectNames.map((proj) => (
@@ -1507,7 +1735,7 @@ export function CctvReportView() {
                       onChange={(e) =>
                         setAttnType(e.target.value as "all" | "PTZ" | "Bullet")
                       }
-                      className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-[#9b1b30]"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
                     >
                       <option value="all">All Types</option>
                       <option value="PTZ">PTZ</option>
@@ -1520,7 +1748,7 @@ export function CctvReportView() {
                       onChange={(e) =>
                         setAttnStatus(e.target.value as "all" | "I" | "A")
                       }
-                      className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-[#9b1b30]"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
                     >
                       <option value="all">All Statuses</option>
                       <option value="I">Inactive</option>
@@ -1531,7 +1759,7 @@ export function CctvReportView() {
                       aria-label="Filter Camera wise status by Pattern"
                       value={attnPattern}
                       onChange={(e) => setAttnPattern(e.target.value)}
-                      className="rounded-md border border-[#ecd8cf] bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-[#9b1b30]"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-[#8B1E3F]"
                     >
                       <option value="all">All Patterns</option>
                       <option value="Stable">Stable</option>
@@ -1542,19 +1770,19 @@ export function CctvReportView() {
                     </select>
 
                     <div className="relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a6a6c]" />
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                       <input
                         value={attnQuery}
                         onChange={(e) => setAttnQuery(e.target.value)}
                         placeholder="Search project or camera"
-                        className="rounded-md border border-[#ecd8cf] bg-white py-1 pl-8 pr-3 text-xs outline-none focus:border-[#9b1b30]"
+                        className="rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#8B1E3F]"
                       />
                     </div>
 
                     <button
                       type="button"
                       onClick={exportCameraStatusCsv}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#9b1b30] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#7d1526]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#8B1E3F] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#731734]"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Export
@@ -1563,7 +1791,7 @@ export function CctvReportView() {
                 </div>
 
                 <div className="max-h-[62vh] overflow-auto">
-                  <table className="w-full border-collapse text-[11.5px]">
+                  <table className="w-full border-collapse text-[13.5px]">
                     <thead>
                       <tr>
                         {[
@@ -1580,7 +1808,7 @@ export function CctvReportView() {
                         ].map((h) => (
                           <th
                             key={h}
-                            className="sticky top-0 whitespace-nowrap bg-[#5a1315] px-2.5 py-2 text-left font-medium text-white"
+                            className="sticky top-0 h-11 whitespace-nowrap border-r border-slate-200 bg-white px-3.5 text-left text-xs font-bold uppercase tracking-wider text-[#8B1E3F] shadow-[inset_0_-2px_0_#8B1E3F] last:border-r-0"
                           >
                             {h}
                           </th>
@@ -1592,7 +1820,7 @@ export function CctvReportView() {
                         <tr>
                           <td
                             colSpan={10}
-                            className="py-10 text-center text-xs text-[#8a6a6c]"
+                            className="py-10 text-center text-sm text-slate-400"
                           >
                             No cameras match.
                           </td>
@@ -1601,29 +1829,29 @@ export function CctvReportView() {
                         filteredAttentionRows.map((x, idx) => (
                           <tr
                             key={`${x.c.sno}-${x.c.name}-${idx}`}
-                            className="border-b border-[#f3e6df] hover:bg-[#fff6f1]"
+                            className="border-b border-slate-200/80 text-slate-700 odd:bg-white even:bg-[#F8FAFC] hover:bg-[#F1F5F9] [&_td]:border-r [&_td]:border-slate-200/70 [&_td:last-child]:border-r-0"
                           >
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
+                            <td className="whitespace-nowrap px-3.5 py-3 text-slate-600">
                               {idx + 1}
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
+                            <td className="whitespace-nowrap px-3.5 py-3 text-slate-700">
                               {x.c.project}
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
+                            <td className="whitespace-nowrap px-3.5 py-3 font-medium text-slate-800">
                               {x.c.name}
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
+                            <td className="whitespace-nowrap px-3.5 py-3 text-slate-600">
                               {cameraType(x.c.name)}
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
+                            <td className="whitespace-nowrap px-3.5 py-3">
                               <span
                                 className={cn(
-                                  "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                                  "inline-block rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-wide",
                                   x.now === "A"
-                                    ? "bg-[#e6f6ed] text-[#13683b]"
+                                    ? "bg-[#DCFCE7] text-[#15803D]"
                                     : x.now === "I"
-                                      ? "bg-[#fdeaea] text-[#c62828]"
-                                      : "bg-[#fff3da] text-[#8a5a00]"
+                                      ? "bg-[#FEE2E2] text-[#B91C1C]"
+                                      : "bg-[#FEF3C7] text-[#B45309]"
                                 )}
                               >
                                 {x.now === "A"
@@ -1633,19 +1861,33 @@ export function CctvReportView() {
                                     : "No reading"}
                               </span>
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
-                              {x.now === "I" ? dataset.slots[x.st] : "–"}
+                            <td className="whitespace-nowrap px-3.5 py-3 text-slate-600">
+                              {x.now === "I" ? dataset.slots[x.st] : "None"}
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
+                            <td className="whitespace-nowrap px-3.5 py-3 text-slate-600">
                               {fmtHalfHourMinutes(x.dn)}
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
+                            <td
+                              className={cn(
+                                "whitespace-nowrap px-3.5 py-3 font-medium",
+                                x.up != null && x.up < 100
+                                  ? "text-[#DC2626]"
+                                  : "text-slate-800"
+                              )}
+                            >
                               {fmtPct(x.up)}
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
-                              {x.days || "–"}
+                            <td
+                              className={cn(
+                                "whitespace-nowrap px-3.5 py-3",
+                                x.days > 0
+                                  ? "font-medium text-[#DC2626]"
+                                  : "text-slate-600"
+                              )}
+                            >
+                              {x.days}
                             </td>
-                            <td className="whitespace-nowrap px-2.5 py-1.5">
+                            <td className="whitespace-nowrap px-3.5 py-3 text-slate-700">
                               {x.pat}
                             </td>
                           </tr>
@@ -1718,7 +1960,7 @@ function CctvStatCard({
         >
           {value}
         </p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5c3d40]">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
           {legend.map((item) => (
             <span
               key={item.label}
@@ -1729,7 +1971,7 @@ function CctvStatCard({
                 style={{ backgroundColor: item.color }}
               />
               <span>{item.label}:</span>
-              <strong className="font-bold tabular-nums text-[#3b1f22]">
+              <strong className="font-bold tabular-nums text-slate-900">
                 {item.value}
               </strong>
             </span>
@@ -1740,22 +1982,55 @@ function CctvStatCard({
   );
 }
 
-function StatusCell({ val }: { val: string }) {
+function StatusCell({
+  val,
+  onClick,
+  title,
+  className,
+}: {
+  val: string;
+  onClick?: () => void;
+  title?: string;
+  className?: string;
+}) {
   if (val === "A") {
     return (
-      <td className="whitespace-nowrap bg-[#e6f6ed] px-2.5 py-1.5 text-[#13683b]">
+      <td
+        onClick={onClick}
+        title={title}
+        className={cn(
+          "whitespace-nowrap px-3.5 py-3 font-semibold text-[#15803D]",
+          className
+        )}
+      >
         Active
       </td>
     );
   }
   if (val === "I") {
     return (
-      <td className="whitespace-nowrap bg-[#fdeaea] px-2.5 py-1.5 text-[#c62828]">
+      <td
+        onClick={onClick}
+        title={title}
+        className={cn(
+          "whitespace-nowrap px-3.5 py-3 font-semibold text-[#DC2626]",
+          className
+        )}
+      >
         Inactive
       </td>
     );
   }
   return (
-    <td className="whitespace-nowrap px-2.5 py-1.5 text-[#b9a3a0]">–</td>
+    <td
+      onClick={onClick}
+      title={title}
+      className={cn(
+        "whitespace-nowrap px-3.5 py-3 text-slate-400",
+        className
+      )}
+    >
+      –
+    </td>
   );
 }
