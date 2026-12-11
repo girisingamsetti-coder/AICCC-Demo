@@ -195,13 +195,11 @@ export default function Home() {
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               className={
-                isEsRfi
+                isEsRfi || isEsDashboard
                   ? "min-h-0 flex-1 overflow-y-auto bg-[#FDF6F4] p-4 sm:p-5"
                   : isCctv || isCctvReport
                     ? "min-h-0 flex-1 overflow-y-auto bg-[#FFF9F6] p-3 sm:p-4"
-                    : isEsDashboard
-                      ? "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-5"
-                      : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
+                    : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
               }
             >
               {error ? (
