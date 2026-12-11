@@ -123,14 +123,14 @@ export const SIDEBAR_ITEMS: SidebarItemConfig[] = [
     id: "ground-observations",
     label: "Ground Observations",
     icon: Video,
-    children: [{ id: "ground-obs-feed", label: "Observations", icon: Video }],
+    children: [{ id: "ground-obs-feed", label: "CCTV", icon: Video }],
   },
   {
     id: "reports",
     label: "Reports",
     icon: FileText,
     children: [
-      { id: "reports-general", label: "General Reports", icon: FileText },
+      { id: "reports-cctv", label: "CCTV Report", icon: Video },
     ],
   },
   {

@@ -6,6 +6,8 @@ import { SiteHeader } from "@/components/dashboard/site-header";
 import { SidebarNav, SIDEBAR_ITEMS } from "@/components/dashboard/sidebar-nav";
 import { SummaryView } from "@/components/dashboard/summary-view";
 import { RfiChecklistView } from "@/components/dashboard/rfi-checklist-view";
+import { CctvObservationsView } from "@/components/dashboard/cctv-observations-view";
+import { CctvReportView } from "@/components/dashboard/cctv-report-view";
 import { LoginScreen } from "@/components/dashboard/login-screen";
 import type { ExcelData, EntryLogRow } from "@/lib/types";
 
@@ -74,6 +76,8 @@ export default function Home() {
 
   const isEsDashboard = activeSidebarId === "ens-dashboard";
   const isEsRfi = activeSidebarId === "ens-rfi";
+  const isCctv = activeSidebarId === "ground-obs-feed";
+  const isCctvReport = activeSidebarId === "reports-cctv";
 
   const selectedModuleLabel = useMemo(() => {
     function findLabel(
@@ -129,9 +133,11 @@ export default function Home() {
               className={
                 isEsRfi
                   ? "min-h-0 flex-1 overflow-y-auto bg-[#FDF6F4] p-4 sm:p-5"
-                  : isEsDashboard
-                    ? "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-5"
-                    : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
+                  : isCctv || isCctvReport
+                    ? "min-h-0 flex-1 overflow-y-auto bg-[#FFF9F6] p-3 sm:p-4"
+                    : isEsDashboard
+                      ? "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-5"
+                      : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
               }
             >
               {error ? (
@@ -145,6 +151,10 @@ export default function Home() {
                 </div>
               ) : isEsRfi ? (
                 <RfiChecklistView />
+              ) : isCctv ? (
+                <CctvObservationsView />
+              ) : isCctvReport ? (
+                <CctvReportView />
               ) : !isEsDashboard ? (
                 <div className="grid min-h-[420px] place-items-center rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
                   <div className="max-w-md">
