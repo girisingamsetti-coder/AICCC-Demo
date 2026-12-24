@@ -254,10 +254,7 @@ dl.legend{display:grid;grid-template-columns:120px 1fr;gap:3px 10px;font-size:11
 .sw-done{background:#cfead8;color:#1e5e37}
 .sw-phase{background:#eef2f7;color:var(--navy);border:1px solid #d5deea}
 .sw-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.sw-grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .sw-card{background:#faf7f4;border:1px solid var(--line);border-radius:5px;padding:8px 10px}
-.sw-card.click{cursor:pointer;transition:border-color .15s,background .15s}
-.sw-card.click:hover{border-color:var(--maroon);background:#fff}
 .sw-card .cap{color:var(--muted)}
 .sw-card b{font-size:15px;color:var(--ink);display:block;margin-top:2px}
 .sw-card small{font-size:11px;color:var(--body);display:block;margin-top:1px}
@@ -266,7 +263,7 @@ dl.legend{display:grid;grid-template-columns:120px 1fr;gap:3px 10px;font-size:11
 .sw-strip b{display:block;font-size:13.5px;color:var(--ink);margin-top:1px}
 .sw-strip small{display:block;color:var(--body);font-size:10.5px}
 /* Projects tab table styling matching APCRDA Works table */
-.proj-wrap{border:1px solid #EAE2DD;border-radius:6px;background:#fff;overflow-x:auto;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.proj-wrap{border:1px solid #EAE2DD;border-radius:6px;background:#fff;overflow-x:auto}
 table.t.proj-t{width:100%;border-collapse:collapse;font-size:12px}
 .proj-t th{background:#FAF3F0;color:#8B1E3F;border-bottom:2px solid #8B1E3F;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.35px;padding:10px 12px;text-align:left;white-space:nowrap}
 .proj-t th.r{text-align:right} .proj-t th.c{text-align:center}
@@ -276,12 +273,6 @@ table.t.proj-t{width:100%;border-collapse:collapse;font-size:12px}
 .proj-t tr.tot td{background:#EFF6FF!important;color:#111827;font-weight:700;border-top:1.5px solid #DBEAFE;border-bottom:0;vertical-align:top;padding:10px 12px}
 .pt-sort{font-size:10px;opacity:.5;margin-left:4px;font-weight:400}
 .pt-sort.on{opacity:1;font-weight:700}
-.pt-win{color:#2563EB;text-decoration:underline;font-weight:500}
-.pt-win:hover{color:#1D4ED8}
-.pt-neg{color:#DC2626;font-weight:500}
-.pt-pos{color:#16A34A;font-weight:500}
-.pt-cr{color:#6B7280;font-weight:400;font-size:11px}
-.pt-cr-blk{display:block;color:#4B5563;font-weight:500;font-size:11px;margin-top:2px}
 #proj-modal{position:fixed;inset:0;z-index:60;background:rgba(31,26,28,.55);display:none;align-items:center;justify-content:center;padding:16px}
 #proj-modal.open{display:flex}
 .pm-box{background:#fff;border-radius:8px;max-width:980px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3);border:1px solid var(--line)}
@@ -297,9 +288,9 @@ table.t.proj-t{width:100%;border-collapse:collapse;font-size:12px}
 .pm-kv div small{display:block;font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:700}
 .pm-kv div b{font-size:12.5px;color:var(--ink)}
 
-@media(max-width:1100px){.g5,.sw-grid5,.sw-strip{grid-template-columns:repeat(3,1fr)}.sw-grid4,.pm-kv{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr 1fr}.dband{grid-template-columns:1fr 1fr 1fr}.trend,.vision,.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}.checks{grid-template-columns:1fr 1fr}}
+@media(max-width:1100px){.g5,.sw-strip{grid-template-columns:repeat(3,1fr)}.sw-grid4,.pm-kv{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr 1fr}.dband{grid-template-columns:1fr 1fr 1fr}.trend,.vision,.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}.checks{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.top{position:static}}
-@media(max-width:640px){.g5,.g3,.cards,.dband,.sw-grid4,.sw-grid5,.sw-strip,.pm-kv{grid-template-columns:1fr}.site{grid-template-columns:repeat(3,1fr)}.filters{margin-left:0}}
+@media(max-width:640px){.g5,.g3,.cards,.dband,.sw-grid4,.sw-strip,.pm-kv{grid-template-columns:1fr}.site{grid-template-columns:repeat(3,1fr)}.filters{margin-left:0}}
 </style>
 </head>
 <body>
@@ -2686,8 +2677,6 @@ function openProjModal(winOrKey) {
     </div>`;
   modal.classList.add('open');
 }
-const statusChips = (ps, key) => { const n = s => sum(ps.filter(p => p.status === s && !p.tracking), p => p.count);
-  return `<div class="chips">${[['all', `All (${sum(ps.filter(p => !p.tracking), p => p.count)})`], ['critical', `Critical (${n('critical')})`], ['moderate', `Moderate (${n('moderate')})`], ['ontrack', `On track (${n('ontrack')})`], ['none', `No target (${n('none')})`]].map(([k, l]) => `<button data-set="${key}" data-val="${k}" class="${state[key] === k ? 'on' : ''}">${l}</button>`).join('')}</div>`; };
 const statusSelect = (ps, key) => { const n = s => sum(ps.filter(p => p.status === s && !p.tracking), p => p.count);
   return `<select class="ctl" data-set="${key}" aria-label="Target status filter">${[['all', `All (${sum(ps.filter(p => !p.tracking), p => p.count)})`], ['critical', `Critical (${n('critical')})`], ['moderate', `Moderate (${n('moderate')})`], ['ontrack', `On track (${n('ontrack')})`], ['none', `No target (${n('none')})`]].map(([k, l]) => `<option value="${k}" ${state[key] === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`; };
 const legendNote = () => `Colour code (% of ${M.meta.month.split(' ')[0]} target): ${['critical', 'moderate', 'ontrack'].map(k => `<b style="background:${TONE[k].bg};color:${TONE[k].fg};padding:0 4px">${k === 'critical' ? 'Red' : k === 'moderate' ? 'Amber' : 'Green'} – ${TONE[k].label}</b>`).join(' ')}`;
@@ -3364,14 +3353,13 @@ document.addEventListener('click', e => {
   if (e.target.closest('#btn-export-pdf')) { exportPdf(); return; }
   const jmp = e.target.closest('[data-jump]');
   if (jmp) { $('rep-slide-' + jmp.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  const el = e.target.closest('[data-tab],[data-preset],[data-contractor],[data-division],[data-sort],[data-set],[data-act]'); if (!el || el.tagName === 'SELECT') return;
+  const el = e.target.closest('[data-tab],[data-preset],[data-contractor],[data-division],[data-sort],[data-act]'); if (!el) return;
   const d = el.dataset;
   if (d.tab) { state.tab = d.tab; window.scrollTo(0, 0); }
   else if (d.preset) setPreset(d.preset);
   else if (d.contractor) { state.contractor = d.contractor; state.division = null; state.cstatus = 'all'; if (state.tab !== 'contractor') { state.tab = 'contractor'; window.scrollTo(0, 0); } }
   else if (d.division) state.division = d.division;
   else if (d.sort) { const s = state[d.scope]; s.dir = s.k === d.sort ? -s.dir : (['name', 'type', 'contractor', 'no', 'end', 'win', 'hod', 'fund', 'pmc', 'division', 'phase', 'execStatus'].includes(d.sort) ? 1 : -1); s.k = d.sort; }
-  else if (d.set) state[d.set] = d.val;
   else if (d.act === 'prev') state.mpage--;
   else if (d.act === 'next') state.mpage++;
   else if (d.act === 'export') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + toCSV(MASTER)], { type: 'text/csv' })); a.download = 'HCM_Master_Table.csv'; a.click(); return; }
