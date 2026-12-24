@@ -26,13 +26,14 @@ import {
   Briefcase,
   Wrench,
   ShieldAlert,
+  Presentation,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface SidebarItemConfig {
   id: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   children?: SidebarItemConfig[];
 }
 
@@ -59,6 +60,12 @@ export const SIDEBAR_ITEMS: SidebarItemConfig[] = [
     label: "Bills",
     icon: ReceiptText,
     children: [{ id: "bills-summary", label: "Bill Summary", icon: ReceiptText }],
+  },
+  {
+    id: "presentation",
+    label: "Presentation",
+    icon: Presentation,
+    children: [{ id: "presentation-hcm", label: "HCM", icon: FileText }],
   },
   {
     id: "physical-progress",
@@ -181,6 +188,7 @@ export function SidebarNav({
     grievances: false,
     ens: false,
     "ens-social": false,
+    presentation: false,
   });
 
   function handleGroupClick(item: SidebarItemConfig) {

@@ -15,7 +15,7 @@ const AUTH_STORAGE_KEY = "aiccc_logged_in_user";
 const ACTIVE_TAB_STORAGE_KEY = "aiccc_active_sidebar_id";
 const STORAGE_EVENT = "aiccc-storage-change";
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 function subscribeToStorage(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -41,6 +41,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [summaryDateFrom, setSummaryDateFrom] = useState("");
   const [summaryDateTo, setSummaryDateTo] = useState("");
+  const [hcmVersion, setHcmVersion] = useState(0);
 
   // Persist login session and active sidebar tab across hard refreshes without SSR mismatch
   const authReady = useSyncExternalStore(
@@ -108,6 +109,9 @@ export default function Home() {
   const todayStr = new Date().toISOString().slice(0, 10);
 
   function handleSidebarSelect(itemId: string) {
+    if (itemId === "presentation-hcm") {
+      setHcmVersion(Date.now());
+    }
     try {
       window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, itemId);
       window.dispatchEvent(new Event(STORAGE_EVENT));
@@ -139,6 +143,46 @@ export default function Home() {
   const isEsRfi = activeSidebarId === "ens-rfi";
   const isCctv = activeSidebarId === "ground-obs-feed";
   const isCctvReport = activeSidebarId === "reports-cctv";
+  const isHcmPresentation = activeSidebarId === "presentation-hcm";
+
+  // Auto-reload the embedded HCM iframe whenever public/hcm-dashboard.html changes on disk
+  useEffect(() => {
+    if (!isHcmPresentation) return;
+    let mounted = true;
+    let baselineSig: string | null = null;
+
+    const checkVersion = async () => {
+      try {
+        const res = await fetch("/hcm-dashboard.html", {
+          method: "HEAD",
+          cache: "no-store",
+        });
+        if (!mounted || !res.ok) return;
+        const sig =
+          res.headers.get("etag") ||
+          res.headers.get("last-modified") ||
+          res.headers.get("content-length");
+        if (!sig) return;
+        if (baselineSig === null) {
+          baselineSig = sig;
+        } else if (sig !== baselineSig) {
+          baselineSig = sig;
+          setHcmVersion(Date.now());
+        }
+      } catch {
+        // Ignore transient network errors while checking static HTML freshness
+      }
+    };
+
+    checkVersion();
+    const timer = window.setInterval(checkVersion, 3000);
+    window.addEventListener("focus", checkVersion);
+    return () => {
+      mounted = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", checkVersion);
+    };
+  }, [isHcmPresentation]);
 
   const selectedModuleLabel = useMemo(() => {
     function findLabel(
@@ -174,7 +218,7 @@ export default function Home() {
       <div className="shrink-0">
         <SiteHeader
           loggedInUser={loggedInUser}
-          onLogin={() => {}}
+          onLogin={() => { }}
           onLogout={handleLogout}
           onToggleSidebar={() => setSidebarOpen((o) => !o)}
         />
@@ -195,14 +239,36 @@ export default function Home() {
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               className={
-                isEsRfi || isEsDashboard
-                  ? "min-h-0 flex-1 overflow-y-auto bg-[#FDF6F4] p-4 sm:p-5"
-                  : isCctv || isCctvReport
-                    ? "min-h-0 flex-1 overflow-y-auto bg-[#FFF9F6] p-3 sm:p-4"
-                    : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
+                isHcmPresentation
+                  ? "relative min-h-0 flex-1 overflow-hidden bg-[#fbf8f5]"
+                  : isEsRfi || isEsDashboard
+                    ? "min-h-0 flex-1 overflow-y-auto bg-[#FDF6F4] p-4 sm:p-5"
+                    : isCctv || isCctvReport
+                      ? "min-h-0 flex-1 overflow-y-auto bg-[#FFF9F6] p-3 sm:p-4"
+                      : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
               }
             >
-              {error ? (
+              {isHcmPresentation ? (
+                <iframe
+                  key={hcmVersion}
+                  src={
+                    hcmVersion
+                      ? `/hcm-dashboard.html?v=${hcmVersion}`
+                      : "/hcm-dashboard.html"
+                  }
+                  title="HCM Review with Contractors – Dashboard"
+                  className="absolute inset-0 block h-full w-full border-0 bg-[#fbf8f5]"
+                  onLoad={(e) => {
+                    const doc = e.currentTarget.contentDocument;
+                    if (!doc || doc.getElementById("aiccc-fit-style")) return;
+                    const style = doc.createElement("style");
+                    style.id = "aiccc-fit-style";
+                    style.textContent =
+                      ".top{padding:8px 14px 0}main{max-width:none;width:100%;padding:12px 14px 24px}";
+                    doc.head?.appendChild(style);
+                  }}
+                />
+              ) : error ? (
                 <div className="grid min-h-[300px] place-items-center rounded-xl border border-red-200 bg-red-50 p-8 text-center">
                   <div>
                     <p className="text-sm font-semibold text-red-700">
