@@ -25,25 +25,52 @@ button,select,input{font:inherit}
 b{font-weight:700}
 sup{font-size:.67em;line-height:0}
 
-/* ── header: title band, filters, tabs ── */
-.top{position:sticky;top:0;z-index:20;background:var(--cream);padding:10px 20px 0}
-.band{background:var(--maroon);border-radius:6px;display:flex;align-items:center;gap:14px;padding:8px 12px;color:var(--cream);flex-wrap:wrap}
+/* ── header: tabs and filters ── */
+.top{position:sticky;top:0;z-index:20;background:var(--cream);padding:6px 20px 0}
+.navrow{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .logo{background:#fff;border-radius:4px;height:46px;padding:0 8px;display:flex;align-items:center}
 .logo img{height:46px;display:block}
-.band h1{font-size:19px;margin:0;line-height:1.2}
 .kick{font-size:10px;color:#ebd3d6}
-.filters{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:#ebd3d6}
-.filters label{display:flex;align-items:center;gap:5px}
-.filters select,.filters input{font-size:12px;border:0;border-radius:4px;padding:4px 6px;background:#fff;color:var(--ink);height:26px}
-.seg{display:flex;border-radius:4px;overflow:hidden}
-.seg button{border:0;background:#93414c;color:#fff;font-size:11px;padding:0 9px;height:26px;cursor:pointer;border-right:1px solid var(--maroon)}
-.seg button:last-child{border-right:0}
-.seg button:hover{background:#a65560}
-.seg button.on{background:#fff;color:var(--maroon);font-weight:700}
-.exp-btn{border:0;border-radius:4px;padding:0 12px;height:26px;background:#fbe5ae;color:var(--maroon);font-weight:700;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.exp-btn:hover{background:#fff}
+.filters{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px;padding-bottom:4px}
+.df-wrap{position:relative}
+.df-btn{height:30px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);padding:0 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.df-btn svg:first-child{color:#8B1E3F}
+.df-btn:hover{border-color:#8B1E3F;background:#fdf6f4}
+.df-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:50;display:none;background:#fff;border:1px solid #E5DDD7;border-radius:12px;box-shadow:0 12px 32px rgba(31,26,28,.16);color:var(--ink);padding:14px;width:454px;max-width:calc(100vw - 24px)}
+.df-pop.open{display:block}
+.df-body{display:flex;gap:14px;align-items:flex-start}
+.df-presets{width:142px;flex-shrink:0;display:flex;flex-direction:column;gap:6px}
+.df-presets button{text-align:left;border:1px solid #EAE0D6;border-radius:7px;padding:8px 11px;font-size:12px;font-weight:500;background:#FAF2EB;color:#8B1E3F;cursor:pointer;white-space:nowrap}
+.df-presets button:hover{background:#F5E6DC}
+.df-presets button.on{background:#FAF0E9;border:1.5px solid #8B1E3F;font-weight:700}
+.df-cal{flex:1;min-width:276px}
+.df-cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.df-nav{width:30px;height:30px;border:1px solid #EAE0D6;border-radius:7px;background:#FAF2EB;color:#8B1E3F;cursor:pointer;display:grid;place-items:center;padding:0}
+.df-nav:hover{background:#F5E6DC}
+.df-cal-title{font-size:13.5px;font-weight:700;color:#8B1E3F}
+.df-cal-wk{display:grid;grid-template-columns:repeat(7,36px);gap:4px;margin-bottom:4px}
+.df-cal-wk span{text-align:center;font-size:11px;font-weight:500;color:#64748B;padding:2px 0}
+.df-cal-grid{display:grid;grid-template-columns:repeat(7,36px);gap:4px}
+.df-day{width:36px;height:30px;border:1px solid #E5E7EB;border-radius:6px;background:#fff;color:#1F2937;font-size:12px;font-weight:500;cursor:pointer;display:grid;place-items:center;padding:0}
+.df-day:hover:not(.dis):not(.edge){border-color:#8B1E3F;background:#FAF2EB;color:#8B1E3F}
+.df-day.out{color:#94A3B8;border-color:#EEF2F6}
+.df-day.dis{color:#CBD5E1;border-color:#F1F5F9;cursor:default;background:#FAFAFA}
+.df-day.in-range{background:#F9E6EB;border-color:#E2B4C1;color:#8B1E3F;font-weight:600}
+.df-day.edge{background:#8B1E3F;border-color:#8B1E3F;color:#fff;font-weight:700}
+.df-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #EAE0D6}
+.df-meta{display:flex;flex-direction:column;gap:4px;min-width:0}
+.df-preview{font-size:11px;font-weight:600;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.df-ason{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--body)}
+.df-ason select{height:24px;border:1px solid #EAE0D6;border-radius:5px;padding:2px 6px;font-size:11px;color:var(--ink);background:#fff}
+.df-actions{display:flex;gap:8px;flex-shrink:0}
+.df-cancel{border:1px solid #EAE0D6;border-radius:7px;padding:7px 16px;font-size:12px;font-weight:600;background:#FAF2EB;color:#8B1E3F;cursor:pointer}
+.df-cancel:hover{background:#F5E6DC}
+.df-apply{border:0;border-radius:7px;padding:7px 18px;font-size:12px;font-weight:700;background:#8B1E3F;color:#fff;cursor:pointer}
+.df-apply:hover{background:var(--maroon-deep)}
+.exp-btn{border:0;border-radius:6px;padding:0 12px;height:30px;background:#8B1E3F;color:#fff;font-weight:700;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.exp-btn:hover{background:var(--maroon-deep)}
 .exp-btn:disabled{opacity:.7;cursor:wait}
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-top:6px;overflow-x:auto}
+.tabs{display:flex;gap:2px;margin-bottom:-1px;overflow-x:auto}
 .tabs button{font-weight:700;background:none;border:0;padding:9px 14px;color:#5a5052;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 .tabs button:hover{color:var(--maroon)}
 .tabs button.on{color:var(--maroon);border-bottom-color:var(--maroon)}
@@ -233,8 +260,6 @@ dl.legend{display:grid;grid-template-columns:120px 1fr;gap:3px 10px;font-size:11
 .slide-iss.iss-lg .icard>header{font-size:14pt} .slide-iss.iss-lg .icard ul{font-size:20pt;line-height:1.45}
 .slide-com .t.navy th,.slide-com .t.navy td{font-size:14pt;padding:3.5px 7px} .slide-com .note{font-size:11pt}
 .slide-bills h3{font-size:18pt!important} .slide-bills .bills th,.slide-bills .bills td{font-size:14pt;padding:5px 8px}
-.rep-bar{background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.rep-bar b{color:var(--maroon);font-size:12.5px}
 .rep-deck{display:flex;flex-direction:column;align-items:center;gap:16px}
 .rep-frame{width:100%;max-width:1280px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:6px;box-shadow:0 3px 14px rgba(31,26,28,.1);background:#fff}
 .rep-frame>.slide{transform-origin:top left}
@@ -290,25 +315,55 @@ table.t.proj-t{width:100%;border-collapse:collapse;font-size:12px}
 
 @media(max-width:1100px){.g5,.sw-strip{grid-template-columns:repeat(3,1fr)}.sw-grid4,.pm-kv{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr 1fr}.dband{grid-template-columns:1fr 1fr 1fr}.trend,.vision,.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}.checks{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.top{position:static}}
-@media(max-width:640px){.g5,.g3,.cards,.dband,.sw-grid4,.sw-strip,.pm-kv{grid-template-columns:1fr}.site{grid-template-columns:repeat(3,1fr)}.filters{margin-left:0}}
+@media(max-width:640px){.g5,.g3,.cards,.dband,.sw-grid4,.sw-strip,.pm-kv{grid-template-columns:1fr}.site{grid-template-columns:repeat(3,1fr)}.filters{margin-left:0}.df-pop{left:0;right:auto;width:auto;min-width:300px}.df-body{flex-direction:column}.df-presets{width:100%;flex-direction:row;flex-wrap:wrap}.df-cal-wk,.df-cal-grid{grid-template-columns:repeat(7,1fr)}.df-day{width:100%}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="band">
-    <span class="logo"><img id="logo" alt="Amaravati"></span>
-    <div><div class="kick" id="kicker"></div><h1 id="title">HCM Review with Contractors</h1></div>
+  <div class="navrow">
+    <nav class="tabs" id="tabs"></nav>
     <div class="filters">
-      <label>Data as on <select id="f-ason" aria-label="Data as on"></select></label>
-      <label>From <input type="date" id="f-from"></label>
-      <label>To <input type="date" id="f-to"></label>
-      <div class="seg" id="presets">
-        <button data-preset="all">All</button><button data-preset="todate">Till date</button><button data-preset="review">Review period</button><button data-preset="commit">Commitment months</button>
+      <div class="df-wrap" id="df-wrap">
+        <button type="button" id="df-trigger" class="df-btn" aria-haspopup="dialog" aria-expanded="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span id="df-label">Date Filter</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="df-pop" id="df-pop" role="dialog" aria-label="Date range filter">
+          <div class="df-body">
+            <div class="df-presets" id="df-presets">
+              <button type="button" data-df-preset="all">Overall</button>
+              <button type="button" data-df-preset="todate">Till date</button>
+              <button type="button" data-df-preset="review">Review period</button>
+              <button type="button" data-df-preset="commit">Commitment months</button>
+              <button type="button" data-df-preset="last30">Last 30 Days</button>
+              <button type="button" data-df-preset="custom">Custom</button>
+            </div>
+            <div class="df-cal">
+              <div class="df-cal-hd">
+                <button type="button" class="df-nav" id="df-prev" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <span class="df-cal-title" id="df-cal-title"></span>
+                <button type="button" class="df-nav" id="df-next" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></button>
+              </div>
+              <div class="df-cal-wk"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+              <div class="df-cal-grid" id="df-cal-grid"></div>
+            </div>
+          </div>
+          <div class="df-foot">
+            <div class="df-meta">
+              <div class="df-preview" id="df-preview"></div>
+              <label class="df-ason" id="df-ason-wrap"><span>Data as on</span><select id="f-ason" aria-label="Data as on"></select></label>
+            </div>
+            <div class="df-actions">
+              <button type="button" id="df-reset" class="df-cancel">Cancel</button>
+              <button type="button" id="df-apply" class="df-apply">Apply</button>
+            </div>
+          </div>
+        </div>
       </div>
       <button type="button" id="btn-export-pdf" class="exp-btn" title="Export full presentation report as PDF">Export PDF</button>
     </div>
   </div>
-  <nav class="tabs" id="tabs"></nav>
 </header>
 <main id="view"></main>
 <div id="tip"></div>
@@ -2564,12 +2619,55 @@ const monthLabel = p => { const d = pd(p), m = M.meta, prev = new Date(m.reviewM
   return MN[d.getMonth()] + (part ? '*' : ''); };
 const commitMonths = ds => [...new Set(ds.flatMap(d => [...d.committed.keys(), ...d.required.keys()]))].filter(p => p > M.meta.rm && inM(p)).sort();
 const spanLabel = ms => !ms.length ? '' : ms.length === 1 ? MN[pd(ms[0]).getMonth()] : `${MN[pd(ms[0]).getMonth()]}–${MN[pd(ms[ms.length - 1]).getMonth()]}`;
+function presetRange(p) {
+  const m = M.meta;
+  if (p === 'all') return { from: m.min, to: m.max };
+  if (p === 'todate') return { from: m.min, to: m.asOn };
+  if (p === 'review') return { from: m.reviewFrom, to: m.reviewTo };
+  if (p === 'commit') return { from: new Date(m.reviewMonth.getFullYear(), m.reviewMonth.getMonth() + 1, 1), to: m.max };
+  if (p === 'last30') { const f = new Date(m.asOn.getFullYear(), m.asOn.getMonth(), m.asOn.getDate() - 29); return { from: f < m.min ? m.min : f, to: m.asOn }; }
+  return { from: state.from || m.min, to: state.to || m.max };
+}
 function setPreset(p) {
-  const m = M.meta; state.preset = p;
-  if (p === 'all') { state.from = m.min; state.to = m.max; }
-  if (p === 'todate') { state.from = m.min; state.to = m.asOn; }
-  if (p === 'review') { state.from = m.reviewFrom; state.to = m.reviewTo; }
-  if (p === 'commit') { state.from = new Date(m.reviewMonth.getFullYear(), m.reviewMonth.getMonth() + 1, 1); state.to = m.max; }
+  const r = presetRange(p); state.preset = p; state.from = r.from; state.to = r.to;
+}
+const dShort = d => `${d.getDate()} ${MN[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
+const DF_NAMES = { all: 'Overall', todate: 'Till date', review: 'Review period', commit: 'Commitment', last30: 'Last 30 Days', custom: 'Custom' };
+let dfDraft = { preset: 'all', from: null, to: null, month: null, pickStep: 0 };
+function renderDfCal() {
+  const grid = $('df-cal-grid'), titleEl = $('df-cal-title');
+  if (!grid || !titleEl || !M) return;
+  const mon = dfDraft.month || new Date(M.meta.asOn.getFullYear(), M.meta.asOn.getMonth(), 1);
+  const y = mon.getFullYear(), mo = mon.getMonth();
+  titleEl.textContent = `${MN[mo]} ${y}`;
+  const firstDow = new Date(y, mo, 1).getDay(), start = new Date(y, mo, 1 - firstDow);
+  const fMs = +dfDraft.from, tMs = +dfDraft.to, minMs = +M.meta.min, maxMs = +M.meta.max, showRange = dfDraft.preset !== 'all';
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const ms = +d, out = d.getMonth() !== mo, dis = ms < minMs || ms > maxMs;
+    const isEdge = showRange && (ms === fMs || ms === tMs), inRng = showRange && !isEdge && ms > fMs && ms < tMs;
+    cells.push(`<button type="button" class="df-day${out ? ' out' : ''}${dis ? ' dis' : ''}${isEdge ? ' edge' : inRng ? ' in-range' : ''}" data-df-day="${iso(d)}"${dis ? ' disabled' : ''}>${d.getDate()}</button>`);
+  }
+  grid.innerHTML = cells.join('');
+}
+function syncDfDraft(preset, from, to, monthOverride, pickStep = 0) {
+  const mon = monthOverride || dfDraft.month || new Date((preset === 'all' ? M.meta.asOn : to).getFullYear(), (preset === 'all' ? M.meta.asOn : to).getMonth(), 1);
+  dfDraft = { preset, from, to, month: new Date(mon.getFullYear(), mon.getMonth(), 1), pickStep };
+  document.querySelectorAll('#df-presets button').forEach(b => b.classList.toggle('on', b.dataset.dfPreset === preset));
+  if ($('df-preview')) $('df-preview').textContent = preset === 'all' ? '' : pickStep === 1 ? `Start: ${dLong(from)} · click end date` : `${dLong(from)} – ${dLong(to)}`;
+  renderDfCal();
+}
+function setDfOpen(open) {
+  const pop = $('df-pop'), trg = $('df-trigger');
+  if (!pop || !trg) return;
+  if (open) {
+    const anchor = state.preset === 'all' ? M.meta.asOn : state.to;
+    syncDfDraft(state.preset, state.from, state.to, anchor, 0);
+    if ($('f-ason')) $('f-ason').value = state.asOn;
+  }
+  pop.classList.toggle('open', open);
+  trg.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 /* ═══════════ small components ═══════════ */
@@ -2821,6 +2919,10 @@ overview() {
 },
 
 works() {
+    ${commitTable(M.contractors.map(c => ({ label: esc(c.name), ds: c.divisions, act: `data-contractor="${esc(c.name)}" style="cursor:pointer"` })), 'navy', 'Contractor', 'Total', true)}</section>`;
+},
+
+works() {
   const W = M.works, V = M.vision, tot = { count: sum(W.agencies, a => a.count), value: sum(W.agencies, a => a.value) };
   const st = n => W.stages.find(s => new RegExp(n, 'i').test(s.name)), tend = st('^tender'), agr = st('^agreement');
   const cols = [...new Set(V.groups.flatMap(g => g.at))].sort(), gt = sum(V.groups, g => g.value), contractors = new Set(V.groups.flatMap(g => g.contractors.split(',').map(s => s.trim()).filter(Boolean)));
@@ -2952,23 +3054,8 @@ master() {
 },
 
 report() {
-  const { slides, anchors } = buildReportData();
-  const cOpts = anchors.contractors.map(x => `<option value="${x.slide}">Contractor: ${esc(x.name)} (p. ${x.slide})</option>`).join('');
-  return `<div class="rep-bar">
-    <b>Live Presentation Report</b>
-    <span class="sub" style="color:var(--muted);font-size:11.5px">${slides.length} slides · reflects current filters &amp; Master table edits in real time</span>
-    <span class="chips" style="margin-left:auto">
-      <button type="button" data-jump="${anchors.cover}">Cover</button>
-      <button type="button" data-jump="${anchors.works}">Works</button>
-      <button type="button" data-jump="${anchors.progress}">Progress</button>
-      <button type="button" data-jump="${anchors.commit}">Commitment</button>
-      <button type="button" data-jump="${anchors.bills}">Bills paid</button>
-      <button type="button" data-jump="${anchors.thankYou}">Thank You</button>
-    </span>
-    <select class="ctl" id="rep-jump-sel" aria-label="Jump to contractor slide"><option value="">Jump to contractor…</option>${cOpts}</select>
-    <button type="button" class="btn solid" data-act="export-pdf">Export PDF</button>
-  </div>
-  <div class="rep-deck">${slides.map((s, i) => `<div class="rep-frame" id="rep-slide-${i + 1}">${s}</div>`).join('')}</div>`;
+  const { slides } = buildReportData();
+  return `<div class="rep-deck">${slides.map(s => `<div class="rep-frame">${s}</div>`).join('')}</div>`;
 },
 };
 
@@ -3012,12 +3099,11 @@ function checksHTML() {
 
 /* ═══════════ render and events ═══════════ */
 function header() {
-  const m = M.meta;
-  $('kicker').textContent = `Contractor review · ${m.period} · Data as on ${dLong(m.asOn)}`;
-  $('title').textContent = m.title.replace(/\b[a-z]/, x => x.toUpperCase()) + ' – Dashboard';
-  $('f-from').value = iso(state.from); $('f-to').value = iso(state.to);
-  $('f-from').min = $('f-to').min = iso(m.min); $('f-from').max = $('f-to').max = iso(m.max);
-  document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', b.dataset.preset === state.preset));
+  if ($('df-label')) {
+    const lbl = state.preset === 'all' ? 'Overall' : state.preset === 'custom' ? `${dShort(state.from)} – ${dShort(state.to)}` : `${DF_NAMES[state.preset] || 'Overall'} (${dShort(state.from)} – ${dShort(state.to)})`;
+    $('df-label').textContent = `Date Filter: ${lbl}`;
+  }
+  if (!$('df-pop')?.classList.contains('open') || !dfDraft.from) syncDfDraft(state.preset, state.from, state.to);
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${state.tab === k ? 'on' : ''}">${l}</button>`).join('');
 }
 function render() {
@@ -3031,6 +3117,7 @@ function reload(keepRange) {
   const dates = [...new Set(MASTER.map(r => r.as_on))].filter(Boolean).sort().reverse();
   if (!dates.includes(state.asOn)) state.asOn = dates[0];
   $('f-ason').innerHTML = dates.map(d => `<option value="${d}" ${d === state.asOn ? 'selected' : ''}>${dLong(pd(d))}</option>`).join('');
+  if ($('df-ason-wrap')) $('df-ason-wrap').style.display = dates.length > 1 ? '' : 'none';
   build();
   if (!keepRange) setPreset(state.preset === 'custom' ? 'all' : state.preset);
   if (!M.contractors.find(c => c.name === state.contractor)) state.contractor = M.contractors[0]?.name;
@@ -3056,12 +3143,10 @@ function buildReportData() {
   const dec = p => p >= 90 ? '#2e7d32' : p >= 50 ? '#f5b800' : '#d32f2f';
 
   const slides = [];
-  const anchors = { cover: 1, works: 2, progress: 4, contractors: [], commit: 0, bills: 0, thankYou: 0 };
   const slideHead = (kicker, titleText) => `<div class="sl-hd"><div>${kicker ? `<div class="sl-kick">${esc(kicker)}</div>` : ''}<h2 class="sl-title">${titleText}</h2><div class="sl-rule"></div></div><img src="${IMG.logo}" alt="Amaravati" class="sl-logo"></div>`;
   const addSlide = (html, cls = '', noFoot = false) => {
     const pno = slides.length + 1;
     slides.push(`<section class="slide ${cls}">${html}${noFoot ? `<span class="pgno light">${pno}</span>` : `<div class="sl-foot"><span class="pgno">${pno}</span></div>`}</section>`);
-    return pno;
   };
 
   /* ── 1. Cover Slide ── */
@@ -3176,7 +3261,7 @@ function buildReportData() {
     const at = TONE[a.status];
     const totRow = `<tr class="tot"><td></td><td class="l">Total – ${plural(a.works, 'work')}</td><td></td><td>${fmt(a.agmt)}</td><td>${fp(a.pct, 1)}</td><td>${fmt(a.mT)}</td><td>${fmt(a.mD)}</td><td class="l" style="background:${at.bg};color:${at.fg}">${a.mPct == null ? '' : `${fp(a.mPct)} · ${at.label}`}</td><td></td><td></td><td>${fmt(a.pending)}</td><td></td></tr>`;
 
-    const cPage = addSlide(`${cBand(c, `Contractor review · ${m.period}`, `${esc(c.full)}${c.full !== c.name ? ` (${esc(c.name)})` : ''} – overall status`)}
+    addSlide(`${cBand(c, `Contractor review · ${m.period}`, `${esc(c.full)}${c.full !== c.name ? ` (${esc(c.name)})` : ''} – overall status`)}
       <div class="cards" style="margin-bottom:10px">
         <div class="card" style="background:var(--rose)"><div class="cap" style="color:#6a1a25">Agreement value</div><div class="big" style="color:#6a1a25">${cr(a.agmt)}</div><div class="sm">${plural(a.works, 'work')} · Total agreement value</div></div>
         <div class="card" style="background:var(--pink)"><div class="cap" style="color:var(--pink-text)">Progress – target vs achieved</div>
@@ -3192,7 +3277,6 @@ function buildReportData() {
       <div class="h" style="margin:8px 0 4px">Project-wise abstract</div>
       <table class="t sl-t">${slTableHead}<tbody>${firstSlice.map(slProjRow).join('')}${restPs.length ? '' : totRow}</tbody></table>
       <p class="note" style="margin-top:6px">${c.note ? esc(c.note) + ' ' : ''}${legendNote()}</p>`, 'slide-co');
-    anchors.contractors.push({ name: c.name, slide: cPage });
 
     for (let i = 0; i < restPs.length; i += 17) {
       const chunk = restPs.slice(i, i + 17), isLast = i + 17 >= restPs.length;
@@ -3261,7 +3345,7 @@ function buildReportData() {
 
   /* ── Commitment against requirement ── */
   const cMs = commitMonths(M.contractors.flatMap(c => c.divisions));
-  anchors.commit = addSlide(`<div class="cband" style="background:var(--navy-dark)"><div><div class="kick" style="color:#c9d3e6">Contractor review · commitment for the next ${cMs.length || 5} months</div><h2>Commitment against requirement, ${spanLabel(cMs)} (₹ Cr)</h2></div><span class="asof" style="color:#c9d3e6">Data as on ${dLong(m.asOn)}</span></div>
+  addSlide(`<div class="cband" style="background:var(--navy-dark)"><div><div class="kick" style="color:#c9d3e6">Contractor review · commitment for the next ${cMs.length || 5} months</div><h2>Commitment against requirement, ${spanLabel(cMs)} (₹ Cr)</h2></div><span class="asof" style="color:#c9d3e6">Data as on ${dLong(m.asOn)}</span></div>
     ${commitTable(M.contractors.map(c => ({ label: esc(c.name), ds: c.divisions })), 'navy', 'Contractor', 'Total', true)}
     <p class="note" style="margin-top:8px">Values in ₹ Crores. Commitments as furnished by contractors against remaining agreement balance.</p>`, 'slide-com');
 
@@ -3271,7 +3355,7 @@ function buildReportData() {
   const bMs = [...new Set(B.monthly.flatMap(r => [...r.s.keys()]))].filter(inM).sort(), bLab = p => { const d = pd(p); return String(d.getFullYear()).slice(2) + '-' + MN[d.getMonth()]; };
   const rc = ['#caeefb', '#fbe3d6'];
   const billsHeadDate = `${String(m.billsAsOn.getDate()).padStart(2, '0')}-${String(m.billsAsOn.getMonth() + 1).padStart(2, '0')}-${m.billsAsOn.getFullYear()}`;
-  anchors.bills = addSlide(`${slideHead('', `Bills Paid as of ${billsHeadDate}`)}
+  addSlide(`${slideHead('', `Bills Paid as of ${billsHeadDate}`)}
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h3 style="margin:0;color:#a02b93;font-size:18pt">Total Bills Paid</h3><b style="color:#1b3148;font-size:12pt">All values in ₹ Crores</b></div>
     <table class="t bills"><thead><tr>${['Funding Agency', 'Contractor Payments', 'Mobilization Advance', 'Other Payments', 'Total Bills Paid'].map((h, i) => `<th style="background:${hc[i]}">${h}</th>`).join('')}</tr></thead><tbody>
       ${B.agencies.map(a => `<tr><td class="l" style="background:${cc[0]}"><b>${esc(a.name)}</b></td><td style="background:${cc[1]}">${fmt(a.cp)}</td><td style="background:${cc[2]}">${fmt(a.ma)}</td><td style="background:${cc[3]}">${fmt(a.op)}</td><td style="background:${cc[4]}"><b>${fmt(a.cp + a.ma + a.op)}</b></td></tr>`).join('')}
@@ -3282,10 +3366,10 @@ function buildReportData() {
       <tr style="background:#d9f2d0;font-weight:700"><td class="l">Total</td>${bMs.map(p => `<td>${fmt(sum(B.monthly, r => r.s.get(p)))}</td>`).join('')}<td style="background:#3b7d23;color:#fff">${fmt(sum(bMs, p => sum(B.monthly, r => r.s.get(p))))}</td></tr></tbody></table>` : ''}`, 'slide-bills');
 
   /* ── Thank You Slide ── */
-  anchors.thankYou = addSlide(`<div class="ty-wrap">${artSvg.replace('viewBox="0 0 840 720"', 'viewBox="0 0 1280 720"').replace('width="840"', 'width="1280"')}
+  addSlide(`<div class="ty-wrap">${artSvg.replace('viewBox="0 0 840 720"', 'viewBox="0 0 1280 720"').replace('width="840"', 'width="1280"')}
     <div class="ty-band"><img src="${IMG.logo}" alt="Amaravati" class="ty-logo"><span>Thank You</span></div></div>`, 'ty-slide', true);
 
-  return { slides, anchors, title: m.title };
+  return { slides, title: m.title };
 }
 
 function buildReportHtml() {
@@ -3341,6 +3425,48 @@ async function exportPdf() {
 
 document.addEventListener('click', e => {
   if (e.target.closest('#pm-close') || e.target.id === 'proj-modal') { $('proj-modal')?.classList.remove('open'); return; }
+  if (e.target.closest('#df-trigger')) { setDfOpen(!$('df-pop')?.classList.contains('open')); return; }
+  const dfPre = e.target.closest('[data-df-preset]');
+  if (dfPre) {
+    const p = dfPre.dataset.dfPreset;
+    if (p === 'custom') {
+      const f = dfDraft.from || state.from, t = dfDraft.to || state.to;
+      syncDfDraft('custom', f, t, t, 0);
+    } else {
+      const r = presetRange(p), mon = p === 'all' ? M.meta.asOn : r.to;
+      syncDfDraft(p, r.from, r.to, mon, 0);
+    }
+    return;
+  }
+  if (e.target.closest('#df-prev') || e.target.closest('#df-next')) {
+    const dir = e.target.closest('#df-prev') ? -1 : 1;
+    const cur = dfDraft.month || M.meta.asOn;
+    dfDraft.month = new Date(cur.getFullYear(), cur.getMonth() + dir, 1);
+    renderDfCal();
+    return;
+  }
+  const dfDay = e.target.closest('[data-df-day]');
+  if (dfDay && !dfDay.disabled) {
+    const d = pd(dfDay.dataset.dfDay);
+    if (dfDraft.pickStep === 1) {
+      const a = dfDraft.from, b = d;
+      syncDfDraft('custom', a <= b ? a : b, a <= b ? b : a, d, 0);
+    } else {
+      syncDfDraft('custom', d, d, d, 1);
+    }
+    return;
+  }
+  if (e.target.closest('#df-reset')) { setDfOpen(false); return; }
+  if (e.target.closest('#df-apply')) {
+    const nextAsOn = $('f-ason')?.value || state.asOn;
+    state.preset = dfDraft.preset;
+    state.from = dfDraft.from || state.from;
+    state.to = dfDraft.to || state.to;
+    setDfOpen(false);
+    if (nextAsOn !== state.asOn) { state.asOn = nextAsOn; reload(true); } else render();
+    return;
+  }
+  if ($('df-pop')?.classList.contains('open') && !e.target.closest('#df-wrap')) setDfOpen(false);
   const swWin = e.target.closest('[data-sw-win]'); if (swWin) { openProjModal(swWin.dataset.swWin); return; }
   const swProj = e.target.closest('[data-sw-proj]'); if (swProj) { openProjModal(swProj.dataset.swProj); return; }
   const jReg = e.target.closest('[data-jump-reg]');
@@ -3351,28 +3477,22 @@ document.addEventListener('click', e => {
     window.scrollTo(0, 0); render(); return;
   }
   if (e.target.closest('#btn-export-pdf')) { exportPdf(); return; }
-  const jmp = e.target.closest('[data-jump]');
-  if (jmp) { $('rep-slide-' + jmp.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  const el = e.target.closest('[data-tab],[data-preset],[data-contractor],[data-division],[data-sort],[data-act]'); if (!el) return;
+  const el = e.target.closest('[data-tab],[data-contractor],[data-division],[data-sort],[data-act]'); if (!el) return;
   const d = el.dataset;
   if (d.tab) { state.tab = d.tab; window.scrollTo(0, 0); }
-  else if (d.preset) setPreset(d.preset);
   else if (d.contractor) { state.contractor = d.contractor; state.division = null; state.cstatus = 'all'; if (state.tab !== 'contractor') { state.tab = 'contractor'; window.scrollTo(0, 0); } }
   else if (d.division) state.division = d.division;
   else if (d.sort) { const s = state[d.scope]; s.dir = s.k === d.sort ? -s.dir : (['name', 'type', 'contractor', 'no', 'end', 'win', 'hod', 'fund', 'pmc', 'division', 'phase', 'execStatus'].includes(d.sort) ? 1 : -1); s.k = d.sort; }
   else if (d.act === 'prev') state.mpage--;
   else if (d.act === 'next') state.mpage++;
   else if (d.act === 'export') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + toCSV(MASTER)], { type: 'text/csv' })); a.download = 'HCM_Master_Table.csv'; a.click(); return; }
-  else if (d.act === 'export-pdf') { exportPdf(); return; }
   else if (d.act === 'import') { $('mfile').click(); return; }
   else if (d.act === 'reset') { MASTER = parseCSV(EMBEDDED); edited.clear(); editedCells.clear(); reload(); return; }
   render();
 });
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.id === 'rep-jump-sel') { if (el.value) $('rep-slide-' + el.value)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.value = ''; return; }
-  if (el.id === 'f-ason') { state.asOn = el.value; reload(); }
-  else if (el.id === 'f-from' || el.id === 'f-to') { if (!el.value) return; const d = pd(el.value); if (el.id === 'f-from') { state.from = d; if (state.to < d) state.to = d; } else { state.to = d; if (state.from > d) state.from = d; } state.preset = 'custom'; render(); }
+  if (el.id === 'f-ason') return;
   else if (el.dataset.set) { state[el.dataset.set] = el.value; state.mpage = 0; render(); }
   else if (el.dataset.check) { state[el.dataset.check] = el.checked; state.mpage = 0; render(); }
   else if (el.id === 'mfile' && el.files[0]) { const fr = new FileReader(); fr.onload = () => { try { const rows = parseCSV(String(fr.result)); if (!rows.length) throw new Error('The file has no rows'); MASTER = rows; edited.clear(); editedCells.clear(); state.asOn = null; el.value = ''; reload(); } catch (err) { alert('Could not import: ' + err.message); } }; fr.readAsText(el.files[0]); }
@@ -3384,7 +3504,7 @@ document.addEventListener('focusout', e => {     // an edited master-table cell
   r[el.dataset.f] = v; edited.add(r.id); editedCells.add(r.id + '|' + el.dataset.f); el.classList.add('ed');
   build(); header(); if ($('checks')) $('checks').innerHTML = checksHTML();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('proj-modal')?.classList.remove('open'); return; } if (e.key !== 'Enter' || !e.target.dataset) return; if (e.target.dataset.f) { e.preventDefault(); e.target.blur(); } else if (e.target.classList.contains('crow')) e.target.click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('proj-modal')?.classList.remove('open'); setDfOpen(false); return; } if (e.key !== 'Enter' || !e.target.dataset) return; if (e.target.dataset.f) { e.preventDefault(); e.target.blur(); } else if (e.target.classList.contains('crow')) e.target.click(); });
 document.addEventListener('mousemove', e => {
   const el = e.target.closest && e.target.closest('[data-tip]'), t = $('tip');
   if (!el) { t.style.display = 'none'; return; }
@@ -3395,7 +3515,6 @@ document.addEventListener('mousemove', e => {
 });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawCharts, 120); });
 
-$('logo').src = IMG.logo;
 if (MASTER_URL) fetch(MASTER_URL).then(r => r.text()).then(t => { MASTER = parseCSV(t); reload(); }).catch(() => reload()); else reload();
 </script>
 </body>
