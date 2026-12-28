@@ -2919,10 +2919,6 @@ overview() {
 },
 
 works() {
-    ${commitTable(M.contractors.map(c => ({ label: esc(c.name), ds: c.divisions, act: `data-contractor="${esc(c.name)}" style="cursor:pointer"` })), 'navy', 'Contractor', 'Total', true)}</section>`;
-},
-
-works() {
   const W = M.works, V = M.vision, tot = { count: sum(W.agencies, a => a.count), value: sum(W.agencies, a => a.value) };
   const st = n => W.stages.find(s => new RegExp(n, 'i').test(s.name)), tend = st('^tender'), agr = st('^agreement');
   const cols = [...new Set(V.groups.flatMap(g => g.at))].sort(), gt = sum(V.groups, g => g.value), contractors = new Set(V.groups.flatMap(g => g.contractors.split(',').map(s => s.trim()).filter(Boolean)));
