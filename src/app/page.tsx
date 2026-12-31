@@ -41,7 +41,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [summaryDateFrom, setSummaryDateFrom] = useState("");
   const [summaryDateTo, setSummaryDateTo] = useState("");
-  const [hcmVersion, setHcmVersion] = useState(0);
+  const [presentationVersion, setPresentationVersion] = useState(0);
 
   // Persist login session and active sidebar tab across hard refreshes without SSR mismatch
   const authReady = useSyncExternalStore(
@@ -109,8 +109,8 @@ export default function Home() {
   const todayStr = new Date().toISOString().slice(0, 10);
 
   function handleSidebarSelect(itemId: string) {
-    if (itemId === "presentation-hcm") {
-      setHcmVersion(Date.now());
+    if (itemId === "presentation-hcm" || itemId === "presentation-mbook") {
+      setPresentationVersion(Date.now());
     }
     try {
       window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, itemId);
@@ -144,16 +144,22 @@ export default function Home() {
   const isCctv = activeSidebarId === "ground-obs-feed";
   const isCctvReport = activeSidebarId === "reports-cctv";
   const isHcmPresentation = activeSidebarId === "presentation-hcm";
+  const isMbookPresentation = activeSidebarId === "presentation-mbook";
+  const presentationHtmlPath = isHcmPresentation
+    ? "/hcm-dashboard.html"
+    : isMbookPresentation
+      ? "/m-book.html"
+      : null;
 
-  // Auto-reload the embedded HCM iframe whenever public/hcm-dashboard.html changes on disk
+  // Auto-reload the embedded Presentation iframe whenever its static HTML file changes on disk
   useEffect(() => {
-    if (!isHcmPresentation) return;
+    if (!presentationHtmlPath) return;
     let mounted = true;
     let baselineSig: string | null = null;
 
     const checkVersion = async () => {
       try {
-        const res = await fetch("/hcm-dashboard.html", {
+        const res = await fetch(presentationHtmlPath, {
           method: "HEAD",
           cache: "no-store",
         });
@@ -167,7 +173,7 @@ export default function Home() {
           baselineSig = sig;
         } else if (sig !== baselineSig) {
           baselineSig = sig;
-          setHcmVersion(Date.now());
+          setPresentationVersion(Date.now());
         }
       } catch {
         // Ignore transient network errors while checking static HTML freshness
@@ -182,7 +188,7 @@ export default function Home() {
       window.clearInterval(timer);
       window.removeEventListener("focus", checkVersion);
     };
-  }, [isHcmPresentation]);
+  }, [presentationHtmlPath]);
 
   const selectedModuleLabel = useMemo(() => {
     function findLabel(
@@ -239,7 +245,7 @@ export default function Home() {
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               className={
-                isHcmPresentation
+                presentationHtmlPath
                   ? "relative min-h-0 flex-1 overflow-hidden bg-[#fbf8f5]"
                   : isEsRfi || isEsDashboard
                     ? "min-h-0 flex-1 overflow-y-auto bg-[#FDF6F4] p-4 sm:p-5"
@@ -248,17 +254,22 @@ export default function Home() {
                       : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
               }
             >
-              {isHcmPresentation ? (
+              {presentationHtmlPath ? (
                 <iframe
-                  key={hcmVersion}
+                  key={`${activeSidebarId}-${presentationVersion}`}
                   src={
-                    hcmVersion
-                      ? `/hcm-dashboard.html?v=${hcmVersion}`
-                      : "/hcm-dashboard.html"
+                    presentationVersion
+                      ? `${presentationHtmlPath}?v=${presentationVersion}`
+                      : presentationHtmlPath
                   }
-                  title="HCM Review with Contractors – Dashboard"
+                  title={
+                    isMbookPresentation
+                      ? "M-book – CE Wise Pending Bills"
+                      : "HCM Review with Contractors – Dashboard"
+                  }
                   className="absolute inset-0 block h-full w-full border-0 bg-[#fbf8f5]"
                   onLoad={(e) => {
+                    if (!isHcmPresentation) return;
                     const doc = e.currentTarget.contentDocument;
                     if (!doc || doc.getElementById("aiccc-fit-style")) return;
                     const style = doc.createElement("style");

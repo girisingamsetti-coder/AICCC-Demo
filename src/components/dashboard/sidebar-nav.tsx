@@ -65,7 +65,10 @@ export const SIDEBAR_ITEMS: SidebarItemConfig[] = [
     id: "presentation",
     label: "Presentation",
     icon: Presentation,
-    children: [{ id: "presentation-hcm", label: "HCM", icon: FileText }],
+    children: [
+      { id: "presentation-hcm", label: "HCM", icon: FileText },
+      { id: "presentation-mbook", label: "M-book", icon: ReceiptText },
+    ],
   },
   {
     id: "physical-progress",
