@@ -26,6 +26,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/mbook.html",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, no-cache, must-revalidate",
+          },
+        ],
+      },
     ];
   },
 };

@@ -68,6 +68,7 @@ export const SIDEBAR_ITEMS: SidebarItemConfig[] = [
     children: [
       { id: "presentation-hcm", label: "HCM", icon: FileText },
       { id: "presentation-mbook", label: "M-book", icon: ReceiptText },
+      { id: "presentation-mbook-new", label: "MBook", icon: ReceiptText },
     ],
   },
   {

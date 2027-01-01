@@ -109,7 +109,11 @@ export default function Home() {
   const todayStr = new Date().toISOString().slice(0, 10);
 
   function handleSidebarSelect(itemId: string) {
-    if (itemId === "presentation-hcm" || itemId === "presentation-mbook") {
+    if (
+      itemId === "presentation-hcm" ||
+      itemId === "presentation-mbook" ||
+      itemId === "presentation-mbook-new"
+    ) {
       setPresentationVersion(Date.now());
     }
     try {
@@ -145,11 +149,14 @@ export default function Home() {
   const isCctvReport = activeSidebarId === "reports-cctv";
   const isHcmPresentation = activeSidebarId === "presentation-hcm";
   const isMbookPresentation = activeSidebarId === "presentation-mbook";
+  const isMbookNewPresentation = activeSidebarId === "presentation-mbook-new";
   const presentationHtmlPath = isHcmPresentation
     ? "/hcm-dashboard.html"
     : isMbookPresentation
       ? "/m-book.html"
-      : null;
+      : isMbookNewPresentation
+        ? "/mbook.html"
+        : null;
 
   // Auto-reload the embedded Presentation iframe whenever its static HTML file changes on disk
   useEffect(() => {
@@ -265,7 +272,9 @@ export default function Home() {
                   title={
                     isMbookPresentation
                       ? "M-book – CE Wise Pending Bills"
-                      : "HCM Review with Contractors – Dashboard"
+                      : isMbookNewPresentation
+                        ? "MBook – CE Wise Pending Bills"
+                        : "HCM Review with Contractors – Dashboard"
                   }
                   className="absolute inset-0 block h-full w-full border-0 bg-[#fbf8f5]"
                   onLoad={(e) => {
