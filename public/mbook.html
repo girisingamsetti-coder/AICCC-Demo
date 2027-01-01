@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>M-book – CE Wise Pending Bills (Rs. in Cr)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
 <style>
 :root {
   --maroon: #8B1E3F;
@@ -34,11 +35,12 @@ body {
   flex-direction: column;
   background: var(--cream);
   color: var(--ink);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Poppins", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
   line-height: 1.35;
   font-variant-numeric: lining-nums tabular-nums;
 }
+button, table, th, td { font-family: inherit; }
 button { font: inherit; }
 
 /* Sticky AICCC Header & Tab Strip */
@@ -49,129 +51,60 @@ button { font: inherit; }
   flex: none;
   background: var(--cream);
   border-bottom: 1px solid var(--line);
-  padding: 10px 18px 0;
+  padding: 8px 18px;
 }
-.hdr-row {
+.navrow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding-bottom: 8px;
-}
-.title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.title-accent {
-  width: 4px;
-  height: 22px;
-  border-radius: 99px;
-  background: linear-gradient(180deg, var(--maroon), var(--gold));
-  flex: none;
-}
-h1 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-.title-sub {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--maroon);
-  background: var(--rose);
-  border: 1px solid #E5D4D8;
-  border-radius: 999px;
-  padding: 2px 9px;
-}
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 11px;
-  color: var(--muted);
-  margin-right: 4px;
-}
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  border: 1px solid #D8CDC7;
-  display: inline-block;
-}
-.swatch.edit { background: var(--edit-bg); border-color: var(--gold); }
-.swatch.calc { background: var(--formula-bg); }
-#reset {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 7px;
-  border: 1px solid var(--maroon);
-  background: #fff;
-  color: var(--maroon);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
-}
-#reset:hover {
-  background: var(--rose);
-}
-#reset[data-arm="1"] {
-  background: var(--maroon);
-  color: #fff;
-  border-color: var(--maroon-deep);
 }
 
-/* Sheet Tabs matching HCM .tabs */
+/* Sheet Tabs as Separate AICCC Buttons */
 nav#tabs {
+  flex: 1;
+  min-width: 240px;
   display: flex;
   align-items: center;
-  gap: 2px;
-  overflow-x: auto;
-  margin-bottom: -1px;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 nav#tabs button {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: transparent;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  padding: 8px 12px;
-  color: #5A5052;
-  font-size: 12px;
+  background: #FFFFFF;
+  border: 1px solid #DFD4CE;
+  border-radius: 7px;
+  padding: 6px 12px;
+  color: #4A3E42;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  border-radius: 6px 6px 0 0;
-  transition: color 0.15s, background-color 0.15s;
+  box-shadow: 0 1px 2px rgba(31, 26, 28, 0.04);
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+nav#tabs button.src {
+  background: #FFFDF6;
+  border-color: #E7D29E;
 }
 nav#tabs button:hover {
   color: var(--maroon);
-  background: rgba(139, 30, 63, 0.04);
+  border-color: var(--maroon);
+  background: #FDF6F4;
 }
 nav#tabs button[aria-selected="true"] {
-  color: var(--maroon);
-  border-bottom-color: var(--maroon);
+  background: var(--maroon);
+  border-color: var(--maroon-deep);
+  color: #FFFFFF;
   font-weight: 700;
-  background: #fff;
+  box-shadow: 0 1px 3px rgba(139, 30, 63, 0.22);
+}
+nav#tabs button[aria-selected="true"] .src-dot {
+  background: #FDE68A;
 }
 .src-dot {
   width: 6px;
@@ -200,72 +133,93 @@ nav#tabs button[aria-selected="true"] {
   box-shadow: 0 1px 2px rgba(31, 26, 28, 0.04);
   overflow: hidden;
 }
-.sheet-bar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 14px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-}
-.sheet-bar-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sheet-name {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.mode-pill {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-.mode-pill.edit {
-  background: var(--edit-pill);
-  color: var(--edit-text);
-  border: 1px solid #F3D999;
-}
-.mode-pill.calc {
-  background: var(--rose);
-  color: var(--maroon);
-  border: 1px solid #E5D4D8;
-}
-.sheet-hint {
-  font-size: 11px;
-  color: var(--muted);
-}
 
-/* Data Grid Table */
+/* Data Grid Tables */
 #wrap {
   overflow: auto;
   flex: 1;
   min-height: 0;
+  padding: 12px 14px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tbl-block {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(31, 26, 28, 0.04);
+  overflow-x: auto;
+  flex: none;
+}
+.tbl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  background: #FAF3F0;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  left: 0;
+}
+.tbl-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--maroon);
+  letter-spacing: -0.005em;
+}
+.tbl-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+td.sno, th.sno-h {
+  text-align: center !important;
+  font-variant-numeric: lining-nums tabular-nums;
+  width: 46px;
+}
+td.sno {
+  background: #FCF9F7;
+  color: #6E5D61;
+  font-weight: 600;
+  font-size: 12px;
+  border-right: 1px solid #DFD4CE;
+}
+#wrap.in td.sno {
+  background: #FCF9F7;
 }
 table {
   border-collapse: separate;
   border-spacing: 0;
-  width: max-content;
+  table-layout: fixed;
   min-width: 100%;
-  font-size: 12px;
+  font-size: 13px;
 }
 th, td {
   border: solid var(--cell-line);
   border-width: 0 1px 1px 0;
-  padding: 5px 8px;
-  min-width: 72px;
-  max-width: 300px;
+  padding: 4px 5px;
   vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+td.n {
+  white-space: nowrap;
+}
+td.hdr-title, td.hdr-main, td.hdr-sub, td.hdr-role, td.hdr-idx {
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  line-height: 1.18;
+  padding: 4px 4px;
 }
 thead th {
-  background: var(--hdr-bg);
-  color: var(--maroon);
-  border-bottom: 2px solid var(--maroon);
+  background: #EFE7E2;
+  color: #5C4E52;
+  border-bottom: 1.5px solid #D4C5BE;
   position: sticky;
   top: 0;
   z-index: 3;
@@ -274,11 +228,88 @@ thead th {
   text-align: center;
   letter-spacing: 0.02em;
 }
+/* Sheet Table Header Tiers & Totals */
+td.hdr-title, #wrap.in td.hdr-title {
+  background: #6E1631 !important;
+  color: #FFFFFF !important;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: center;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+td.hdr-main, th.hdr-main, #wrap.in td.hdr-main, #wrap.in th.hdr-main {
+  background: #8B1E3F !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+  font-size: 12px;
+  text-align: center;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+td.hdr-sub, #wrap.in td.hdr-sub {
+  background: #F4E6E9 !important;
+  color: #6E1631 !important;
+  font-weight: 600;
+  font-size: 11.5px;
+  text-align: center;
+  border-color: #E2C8CF;
+}
+td.hdr-role, #wrap.in td.hdr-role {
+  background: #FAF3F0 !important;
+  color: #4A3E42 !important;
+  font-weight: 600;
+  font-size: 11px;
+  text-align: center;
+  border-color: #E3D3CB;
+}
+td.hdr-role.role-eng, #wrap.in td.hdr-role.role-eng {
+  background: #FBECEF !important;
+  color: #8B1E3F !important;
+}
+td.hdr-role.role-con, #wrap.in td.hdr-role.role-con {
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+}
+td.hdr-role.role-pmc, #wrap.in td.hdr-role.role-pmc {
+  background: #E6F4F1 !important;
+  color: #115E59 !important;
+}
+td.hdr-role.role-fin, #wrap.in td.hdr-role.role-fin {
+  background: #EAF1FB !important;
+  color: #1E3A5F !important;
+}
+td.hdr-role.role-gov, #wrap.in td.hdr-role.role-gov {
+  background: #F3EDF8 !important;
+  color: #5B21B6 !important;
+}
+td.hdr-idx, #wrap.in td.hdr-idx {
+  background: #F7EFE9 !important;
+  color: #6E5D61 !important;
+  font-weight: 600;
+  font-size: 11px;
+  text-align: center;
+}
+td.hdr-end, th.hdr-end, #wrap.in td.hdr-end, #wrap.in th.hdr-end {
+  border-bottom: 2px solid var(--maroon) !important;
+}
+td.subtot, #wrap.in td.subtot {
+  background: #FAF0EC !important;
+  color: #1F1A1C !important;
+  font-weight: 700;
+  border-top: 1px solid #C89B3C;
+  border-bottom: 1.5px solid #D4B59E;
+}
+td.tot, #wrap.in td.tot {
+  background: #F5E6EA !important;
+  color: #6E1631 !important;
+  font-weight: 700;
+  border-top: 1.5px solid var(--maroon);
+  border-bottom: 2px solid var(--maroon);
+}
 thead th:first-child {
   left: 0;
   z-index: 4;
-  min-width: 44px;
-  width: 44px;
+  min-width: 36px;
+  width: 36px;
 }
 tbody th {
   background: var(--surface);
@@ -287,9 +318,9 @@ tbody th {
   left: 0;
   top: auto;
   z-index: 2;
-  min-width: 44px;
-  width: 44px;
-  font-size: 11px;
+  min-width: 36px;
+  width: 36px;
+  font-size: 10.5px;
   font-weight: 600;
   text-align: center;
   border-right: 1px solid #DFD4CE;
@@ -325,40 +356,21 @@ td:focus {
   font-weight: 600;
   background: #FEF2F2 !important;
 }
+
 @media (max-width: 768px) {
   .top { padding: 8px 12px 0; }
   .workspace { padding: 8px 10px 12px; }
-  .legend, .sheet-hint { display: none; }
 }
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="hdr-row">
-    <div class="title-wrap">
-      <span class="title-accent" aria-hidden="true"></span>
-      <h1>CE wise pending bills</h1>
-      <span class="title-sub">Rs. in Cr · MBook</span>
-    </div>
-    <div class="actions">
-      <div class="legend" aria-hidden="true">
-        <span><i class="swatch edit"></i>Editable cell</span>
-        <span><i class="swatch calc"></i>Formula cell</span>
-      </div>
-      <button id="reset" type="button">Reset to Excel data</button>
-    </div>
+  <div class="navrow">
+    <nav id="tabs" role="tablist" aria-label="M-book worksheets"></nav>
   </div>
-  <nav id="tabs" role="tablist" aria-label="M-book worksheets"></nav>
 </header>
 <main class="workspace">
   <section class="sheet-card" aria-label="Worksheet viewer">
-    <div class="sheet-bar">
-      <div class="sheet-bar-left">
-        <span id="sheetName" class="sheet-name">CE Wise Summary</span>
-        <span id="sheetMode" class="mode-pill calc">Calculated Summary Sheet</span>
-      </div>
-      <span class="sheet-hint">Click cells on highlighted source tabs (CE Wise, Finance, SoftTech, Arena) to edit · Saved locally</span>
-    </div>
     <div id="wrap"></div>
   </section>
 </main>
@@ -424,24 +436,189 @@ mkspill=()=>{spill={}};
 const INPUT=['CE Wise','Finance','SoftTech','Arena'],KEY='pendingBills_mbook_v1',$=i=>document.getElementById(i);
 try{edits=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let cur=DATA.names[0],cells=[];
+
+const TAB_LABELS={'CE Wise Summary':'CE Summary','PMC Wise':'PMC Summary'};
+const HDR_BANDS={
+ 'CE Wise Summary':[{r1:3,r2:4,c1:1,c2:10,t:{3:'hdr-main',4:'hdr-role'},e:4},{r1:17,r2:17,c1:1,c2:10,t:{17:'tot'}},{r1:20,r2:21,c1:1,c2:13,t:{20:'hdr-main',21:'hdr-role'},e:21},{r1:34,r2:34,c1:1,c2:13,t:{34:'tot'}},{r1:37,r2:38,c1:1,c2:14,t:{37:'hdr-main',38:'hdr-role'},e:38},{r1:51,r2:51,c1:1,c2:14,t:{51:'tot'}},{r1:55,r2:56,c1:1,c2:10,t:{55:'hdr-main',56:'hdr-role'},e:56},{r1:60,r2:60,c1:1,c2:10,t:{60:'tot'}}],
+ 'PMC Wise':[{r1:2,r2:3,c1:1,c2:10,t:{2:'hdr-main',3:'hdr-role'},e:3},{r1:16,r2:16,c1:1,c2:10,t:{16:'tot'}},{r1:20,r2:21,c1:1,c2:13,t:{20:'hdr-main',21:'hdr-role'},e:21},{r1:34,r2:34,c1:1,c2:13,t:{34:'tot'}}],
+ 'CM PPT Format':[{r1:1,r2:2,c1:1,c2:16,t:{1:'hdr-main',2:'hdr-sub'},e:2},{r1:14,r2:14,c1:1,c2:16,t:{14:'tot'}},{r1:21,r2:22,c1:1,c2:14,t:{21:'hdr-main',22:'hdr-role'},e:22},{r1:35,r2:35,c1:1,c2:14,t:{35:'tot'}},{r1:43,r2:43,c1:1,c2:13,t:{43:'hdr-main'},e:43},{r1:56,r2:56,c1:1,c2:13,t:{56:'tot'}},{r1:57,r2:57,c1:1,c2:13,t:{57:'hdr-main'},e:57},{r1:58,r2:58,c1:1,c2:13,t:{58:'tot'}}],
+ 'Agency wise Summary':[{r1:3,r2:4,c1:1,c2:10,t:{3:'hdr-main',4:'hdr-role'},e:4},{r1:16,r2:16,c1:1,c2:10,t:{16:'tot'}},{r1:21,r2:22,c1:1,c2:13,t:{21:'hdr-main',22:'hdr-role'},e:22},{r1:34,r2:34,c1:1,c2:13,t:{34:'tot'}},{r1:39,r2:40,c1:1,c2:14,t:{39:'hdr-main',40:'hdr-role'},e:40},{r1:52,r2:52,c1:1,c2:14,t:{52:'tot'}}],
+ 'HM Report':[{r1:3,r2:5,c1:1,c2:16,t:{3:'hdr-main',4:'hdr-sub',5:'hdr-sub'},e:5},{r1:18,r2:18,c1:1,c2:16,t:{18:'tot'}}],
+ 'CE Wise':[{r1:1,r2:2,c1:1,c2:38,t:{1:'hdr-main',2:'hdr-sub'},e:2},{r1:122,r2:122,c1:1,c2:37,t:{122:'tot'}}],
+ 'AGICL':[{r1:1,r2:2,c1:1,c2:38,t:{1:'hdr-main',2:'hdr-sub'},e:2}],
+ 'Finance':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1}],
+ 'SoftTech':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1}],
+ 'Arena':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1},{r1:107,r2:107,c1:1,c2:99,t:{107:'tot'}}],
+ 'AGICL MD':[{r1:3,r2:3,c1:2,c2:14,t:{3:'hdr-main'},e:3},{r1:3,r2:3,c1:16,c2:26,t:{3:'hdr-main'},e:3},{r1:11,r2:11,c1:16,c2:26,t:{11:'tot'}},{r1:29,r2:29,c1:2,c2:14,t:{29:'tot'}}],
+ 'Sheet16':[{r1:4,r2:4,c1:2,c2:15,t:{4:'hdr-main'},e:4},{r1:10,r2:10,c1:2,c2:15,t:{10:'tot'}}],
+ 'Agency_Pivot':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1},{r1:13,r2:13,c1:1,c2:99,t:{13:'tot'}}],
+ 'Entity_Pivot':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1},{r1:5,r2:5,c1:1,c2:99,t:{5:'tot'}}],
+ 'Finance_Pivot':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1}],
+ 'HM Report_Pivot':[{r1:2,r2:3,c1:1,c2:24,t:{2:'hdr-main',3:'hdr-sub'},e:3},{r1:16,r2:16,c1:1,c2:24,t:{16:'tot'}},{r1:19,r2:20,c1:1,c2:14,t:{19:'hdr-main',20:'hdr-sub'},e:20}]
+};
+const SHEET_TABLES={
+ 'CE Wise Summary':[
+  {title:'M-Book Recording — Chief Engineer Wise',r1:3,r2:17,c1:1,c2:10,hdr:[3,4],tot:[17],sno:1},
+  {title:'Bills Raising — Chief Engineer Wise',r1:20,r2:34,c1:1,c2:13,hdr:[20,21],tot:[34],sno:1},
+  {title:'Bill Processing & Payment — Chief Engineer Wise',r1:37,r2:51,c1:1,c2:14,hdr:[37,38],tot:[51],sno:1},
+  {title:'Implementing Agency Wise Summary',r1:55,r2:60,c1:1,c2:10,hdr:[55,56],tot:[60],sno:1}
+ ],
+ 'PMC Wise':[
+  {title:'PMC Wise — M-Book Recording',r1:2,r2:16,c1:1,c2:10,hdr:[2,3],tot:[16],sno:1},
+  {title:'PMC Wise — Bills Raising',r1:20,r2:34,c1:1,c2:13,hdr:[20,21],tot:[34],sno:1}
+ ],
+ 'CM PPT Format':[
+  {title:'Agency Wise — Bills & Payments Summary',r1:1,r2:14,c1:1,c2:16,hdr:[1,2],tot:[14],sno:1},
+  {title:'Chief Engineer Wise — Bill Processing & Payment',r1:21,r2:35,c1:1,c2:14,hdr:[21,22],tot:[35],sno:1},
+  {title:'CMO PPT Format — Work Done & Pending Bills',r1:43,r2:56,c1:1,c2:13,hdr:[43],skip:[44],tot:[56],sno:1},
+  {title:'CMO PPT Format — Overall Summary',r1:57,r2:58,c1:1,c2:13,hdr:[57],tot:[58],sno:0}
+ ],
+ 'Agency wise Summary':[
+  {title:'Agency Wise — M-Book Recording',r1:3,r2:16,c1:1,c2:10,hdr:[3,4],tot:[16],sno:1},
+  {title:'Agency Wise — Bills Raising',r1:21,r2:34,c1:1,c2:13,hdr:[21,22],tot:[34],sno:1},
+  {title:'Agency Wise — Bill Processing & Payment',r1:39,r2:52,c1:1,c2:14,hdr:[39,40],tot:[52],sno:1}
+ ],
+ 'HM Report':[
+  {title:'APCRDA, ADCL & AGICL Bills Pending (Rs. In Crs)',r1:3,r2:18,c1:1,c2:16,hdr:[3,4,5],skip:[6],tot:[18],sno:0}
+ ],
+ 'CE Wise':[
+  {title:'Chief Engineer Wise — Detailed Work Register',r1:1,r2:122,c1:1,c2:37,hdr:[1,2],skip:[3,121],subtot:[15,22,35,73,76,79,86,89,108,110,117,120],tot:[122],sno:1}
+ ],
+ 'AGICL':[
+  {title:'AGICL Works Register',r1:1,r2:32,c1:1,c2:38,hdr:[1,2],skip:[3],sno:1}
+ ],
+ 'AGICL MD':[
+  {title:'Abstract — Agency / Work Wise (Rs in Crores)',r1:3,r2:29,c1:2,c2:14,hdr:[3],skip:[4],tot:[29],sno:0},
+  {title:'Abstract — Agency Weekly Comparison (Rs in Crores)',r1:3,r2:11,c1:16,c2:26,hdr:[3],tot:[11],sno:1}
+ ],
+ 'Sheet16':[
+  {title:'Abstract — Agency Wise (Rs in Crores)',r1:4,r2:10,c1:2,c2:15,hdr:[4],tot:[10],sno:1}
+ ],
+ 'Arena':null,
+ 'Finance':null,
+ 'SoftTech':null,
+ 'Agency_Pivot':null,
+ 'Entity_Pivot':null,
+ 'Finance_Pivot':null,
+ 'HM Report_Pivot':null
+};
+function blockDefs(n,s){
+ const def=SHEET_TABLES[n];
+ if(def)return def;
+ let R=s.R,C=s.C;
+ const hid=new Set(s.h||[]);
+ let c1=1;while(c1<=C&&hid.has(NC(c1)))c1++;
+ let c2=C;while(c2>=c1&&hid.has(NC(c2)))c2--;
+ if(n==='HM Report_Pivot')return[
+  {title:'HM Report Pivot — Stage 1',r1:2,r2:17,c1:1,c2:24,hdr:[2,3],tot:[16],sno:1},
+  {title:'HM Report Pivot — Stage 2',r1:19,r2:31,c1:1,c2:14,hdr:[19,20],sno:1}
+ ];
+ const tot=[];if(n==='Arena')tot.push(107);if(n==='Entity_Pivot')tot.push(5);if(n==='Agency_Pivot')tot.push(13);
+ return[{title:n,r1:1,r2:R,c1,c2,hdr:[1],tot,sno:1}];
+}
+function blockColWidths(b,n,hid,s){
+ const mc=new Set();for(const m of s.m){const[a,x]=m.split(':'),[mc1,mr1]=AD(a),[mc2,mr2]=AD(x);const cl1=Math.max(mc1,b.c1),cl2=Math.min(mc2,b.c2);if(cl2>cl1)for(let r=mr1;r<=mr2;r++)for(let c=cl1;c<=cl2;c++)mc.add(c+','+r)}
+ const w={},hdrSet=new Set(b.hdr||[]),skipSet=new Set(b.skip||[]);
+ const lim=Math.min(b.r2,b.r1+240);
+ for(let c=b.c1;c<=b.c2;c++){if(hid.has(NC(c)))continue;let md=0,mw=4,nc=0,sc=0;
+  for(let r=b.r1;r<=lim;r++){if(skipSet.has(r)||mc.has(c+','+r))continue;const v=s.c[NC(c)+r];if(v==null||v==='')continue;const sv=String(v);
+   if(hdrSet.has(r)){if(!sv.startsWith('='))for(const wd of sv.split(/[\s\-\/]+/))mw=Math.max(mw,wd.length);continue}
+   if(typeof v==='number'){nc++;md=Math.max(md,v.toLocaleString('en-IN',{maximumFractionDigits:2}).length)}
+   else if(sv.startsWith('=')){nc++;md=Math.max(md,9)}
+   else{sc++;md=Math.max(md,sv.length)}}
+  const wp=Math.min(138,Math.ceil(mw*7.6+16));
+  w[c]=sc>nc&&md>12?Math.max(125,Math.min(198,Math.ceil(md*6.8+16))):md<=4&&mw<=8?Math.max(64,wp):Math.max(wp,Math.min(114,Math.max(82,Math.ceil(md*7.6+16))))}
+ return w
+}
+function rowDisplayOverride(n,a,txt){
+ if(n==='CE Wise Summary'&&a==='A2'&&txt==='..')return'Chief Engineer';
+ if(n==='CE Wise'&&a==='A122'&&!txt)return'Grand Total';
+ return txt;
+}
+function cellKind(n,r,c,raw){
+ for(const b of (HDR_BANDS[n]||[])){
+  if(r>=b.r1&&r<=b.r2&&c>=b.c1&&c<=b.c2){
+   const k=b.t[r];if(k)return k+(b.e===r?' hdr-end':'');
+  }
+ }
+ if(n==='CE Wise'&&[15,22,35,73,76,79,86,89,108,110,117,120].includes(r))return'subtot';
+ return'';
+}
+function roleCls(txt){
+ const t=String(txt||'').toLowerCase().trim();
+ if(!t)return'';
+ if(t.includes('contractor'))return'role-con';
+ if(t==='pmc'||t.startsWith('pmc'))return'role-pmc';
+ if(t.includes('engineering')||t.includes('engg'))return'role-eng';
+ if(t.includes('account')||t.includes('pao')||t.includes('kuber')||t.includes('treasury')||t.includes('softtech'))return'role-fin';
+ if(t.includes('comm')||t.includes('md')||t.includes('govt')||t.includes('proceed'))return'role-gov';
+ return'';
+}
 function show(v,s,a){if(v==null)return'';if(typeof v==='number'){if(SH[s].d.includes(a))return new Date((v-25569)*864e5).toISOString().slice(0,10).split('-').reverse().join('-');
  if(SH[s].p.includes(a))return(v*100).toFixed(2)+'%';return v.toLocaleString('en-IN',{maximumFractionDigits:2})}return String(v).trim()}
-function paint(){memo={};spill=null;for(const td of cells){const v=safe(cur,td.dataset.a);td.textContent=show(v,cur,td.dataset.a);td.classList.toggle('n',typeof v==='number');td.classList.toggle('bad',typeof v==='string'&&v[0]==='#')}}
-function open(n){cur=n;const s=SH[n];if(!spill)mkspill();let R=s.R,C=s.C;if(n==='AGICL MD')R=Math.max(R,30);if(n==='AGICL')R=Math.max(R,34);
- const hid=new Set(s.h||[]),span={},skip=new Set();for(const m of s.m){const[a,b]=m.split(':'),[c1,r1]=AD(a),[c2,r2]=AD(b);const vis=[];for(let c=c1;c<=c2;c++)if(!hid.has(NC(c)))vis.push(c);if(!vis.length)continue;const top=NC(vis[0])+r1;span[top]=[vis.length,r2-r1+1];if(top!==a)s.c[top]??=s.c[a];for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)if(NC(c)+r!==top)skip.add(NC(c)+r)}
- let h='<table><thead><tr><th></th>';for(let c=1;c<=C;c++)if(!hid.has(NC(c)))h+=`<th>${NC(c)}</th>`;h+='</tr></thead><tbody>';
- for(let r=1;r<=R;r++){h+=`<tr><th>${r}</th>`;for(let c=1;c<=C;c++){const a=NC(c)+r;if(skip.has(a)||hid.has(NC(c)))continue;const raw=s.c[a],f=(typeof raw==='string'&&raw[0]==='=')||(n+'!'+a)in spill;
-   const sp=span[a]?` colspan=${span[a][0]} rowspan=${span[a][1]}`:'';h+=`<td data-a="${a}"${sp} class="${f?'f':'i'}" ${f?'':'contenteditable="plaintext-only"'}></td>`}h+='</tr>'}
- $('wrap').innerHTML=h+'</tbody></table>';$('wrap').className=INPUT.includes(n)?'in':'';cells=[...$('wrap').querySelectorAll('td')];paint();
- for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.sheet===n);const badge=$('sheetMode');if(badge){const isEdit=INPUT.includes(n);badge.textContent=isEdit?'Editable Source Sheet':'Calculated Summary Sheet';badge.className='mode-pill '+(isEdit?'edit':'calc')}const sname=$('sheetName');if(sname)sname.textContent=n}
-for(const n of DATA.names.filter(n=>!(DATA.help||[]).includes(n))){const b=document.createElement('button');b.dataset.sheet=n;b.role='tab';if(INPUT.includes(n)){b.className='src';b.title='Editable input sheet';const dot=document.createElement('span');dot.className='src-dot';b.append(dot)}b.append(document.createTextNode(n));b.onclick=()=>open(n);$('tabs').append(b)}
+function paint(){memo={};spill=null;for(const td of cells){if(!td.dataset.a)continue;const v=safe(cur,td.dataset.a);const txt=rowDisplayOverride(cur,td.dataset.a,show(v,cur,td.dataset.a));td.textContent=txt;const isHdr=td.classList.contains('hdr-main')||td.classList.contains('hdr-sub')||td.classList.contains('hdr-title')||td.classList.contains('hdr-role')||td.classList.contains('hdr-idx');td.classList.toggle('n',typeof v==='number'&&!isHdr);td.classList.toggle('bad',typeof v==='string'&&v[0]==='#');if(td.classList.contains('hdr-role')){td.classList.remove('role-eng','role-con','role-pmc','role-fin','role-gov');const rc=roleCls(txt);if(rc)td.classList.add(rc)}}}
+function open(n){cur=n;const s=SH[n];if(!spill)mkspill();
+ const hid=new Set(s.h||[]),blocks=blockDefs(n,s);
+ let out='';
+ for(const b of blocks){
+  const span={},alias={},skip=new Set(),hdrSet=new Set(b.hdr||[]),skipRows=new Set(b.skip||[]),totSet=new Set(b.tot||[]),subtotSet=new Set(b.subtot||[]);
+  for(const m of s.m){
+   const[a,x]=m.split(':'),[mc1,mr1]=AD(a),[mc2,mr2]=AD(x);
+   if(mr2<b.r1||mr1>b.r2||mc2<b.c1||mc1>b.c2)continue;
+   const cr1=Math.max(mr1,b.r1),cr2=Math.min(mr2,b.r2),vis=[];
+   for(let c=Math.max(mc1,b.c1);c<=Math.min(mc2,b.c2);c++)if(!hid.has(NC(c)))vis.push(c);
+   if(!vis.length)continue;
+   const top=NC(vis[0])+cr1;span[top]=[vis.length,cr2-cr1+1];
+   if(top!==a)alias[top]=a;
+   for(let r=cr1;r<=cr2;r++)for(let c=vis[0];c<=vis[vis.length-1];c++)if(NC(c)+r!==top)skip.add(NC(c)+r)
+  }
+  const cw=blockColWidths(b,n,hid,s);
+  let tw=b.sno?46:0;for(let c=b.c1;c<=b.c2;c++)if(!hid.has(NC(c)))tw+=cw[c];
+  let snoCount=0,dataRows=0;
+  for(let r=b.r1;r<=b.r2;r++)if(!skipRows.has(r)&&!hdrSet.has(r)&&!totSet.has(r)&&!subtotSet.has(r))dataRows++;
+  let h=`<section class="tbl-block"><div class="tbl-head"><span class="tbl-title">${b.title}</span><span class="tbl-meta">${dataRows} rows · Rs. in Cr</span></div><table style="width:max(${tw}px,100%)"><colgroup>`;
+  if(b.sno)h+='<col style="width:46px">';
+  for(let c=b.c1;c<=b.c2;c++)if(!hid.has(NC(c)))h+=`<col style="width:${cw[c]}px">`;
+  h+='</colgroup><tbody>';
+  const hdrRows=(b.hdr||[]).slice().sort((x,y)=>x-y),firstHdr=hdrRows[0],lastHdr=hdrRows[hdrRows.length-1];
+  for(let r=b.r1;r<=b.r2;r++){
+   if(skipRows.has(r))continue;
+   const isHdr=hdrSet.has(r),isTot=totSet.has(r),isSub=subtotSet.has(r);
+   h+='<tr>';
+   if(b.sno){
+    if(isHdr){if(r===firstHdr)h+=`<th class="sno-h hdr-main${hdrRows.length===1?' hdr-end':''}" rowspan="${hdrRows.length}">S.No</th>`;}
+    else if(isTot)h+='<td class="sno tot"></td>';
+    else if(isSub)h+='<td class="sno subtot"></td>';
+    else h+=`<td class="sno">${++snoCount}</td>`;
+   }
+   for(let c=b.c1;c<=b.c2;c++){
+    const a=NC(c)+r;if(skip.has(a)||hid.has(NC(c)))continue;
+    const ca=alias[a]||a,raw=s.c[ca],f=(typeof raw==='string'&&raw[0]==='=')||(n+'!'+ca)in spill;
+    let hk=cellKind(n,r,c,raw);
+    if(!hk&&isTot)hk='tot';
+    if(!hk&&isSub)hk='subtot';
+    if(!hk&&isHdr){
+     if(r===firstHdr)hk='hdr-main'+(r===lastHdr?' hdr-end':'');
+     else if(r===lastHdr&&hdrRows.length>=3&&b.hdr.length>=3&&(n==='CE Wise Summary'||n==='PMC Wise'||n==='Agency wise Summary'||(n==='CM PPT Format'&&r===22)))hk='hdr-role hdr-end';
+     else hk='hdr-sub'+(r===lastHdr?' hdr-end':'');
+    }
+    const sp=span[a]?` colspan=${span[a][0]} rowspan=${span[a][1]}`:'';
+    const lock=f||hk.startsWith('hdr-')||hk==='tot'||hk==='subtot'||(n==='CE Wise'&&ca==='A122');
+    h+=`<td data-a="${ca}"${sp} class="${f?'f':'i'}${hk?' '+hk:''}" ${lock?'':'contenteditable="plaintext-only"'}></td>`
+   }
+   h+='</tr>'
+  }
+  out+=h+'</tbody></table></section>'
+ }
+ $('wrap').innerHTML=out;$('wrap').className=INPUT.includes(n)?'in':'';cells=[...$('wrap').querySelectorAll('td[data-a]')];paint();
+ for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.sheet===n);}
+for(const n of DATA.names.filter(n=>!(DATA.help||[]).includes(n))){const b=document.createElement('button');b.dataset.sheet=n;b.role='tab';if(INPUT.includes(n)){b.className='src';b.title='Editable input sheet';const dot=document.createElement('span');dot.className='src-dot';b.append(dot)}b.append(document.createTextNode(TAB_LABELS[n]||n));b.onclick=()=>open(n);$('tabs').append(b)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(edits))}catch(e){}};
 $('wrap').addEventListener('focusin',e=>{const td=e.target,a=td.dataset.a;if(!a||!td.isContentEditable)return;const k=cur+'!'+a,v=k in edits?edits[k]:SH[cur].c[a];td.textContent=v??'';td.dataset.o=td.textContent});
 $('wrap').addEventListener('focusout',e=>{const td=e.target,a=td.dataset.a;if(!a||!td.isContentEditable)return;const t=td.textContent.trim();
  if(t!==String(td.dataset.o).trim()){const d=t.match(/^(\d\d)-(\d\d)-(\d{4})$/),n=t.replace(/,/g,'');edits[cur+'!'+a]=t===''?'':d&&SH[cur].d.includes(a)?Date.UTC(d[3],d[2]-1,d[1])/864e5+25569:t.endsWith('%')?parseFloat(t)/100:isNaN(n)?t:+n;save()}
  setTimeout(()=>{if(!document.activeElement.isContentEditable)paint();else{memo={};spill=null;for(const x of cells)if(x!==document.activeElement){x.textContent=show(safe(cur,x.dataset.a),cur,x.dataset.a)}}})});
 $('wrap').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const[c,r]=AD(e.target.dataset.a),n=$('wrap').querySelector(`[data-a="${NC(c)+(r+1)}"]`);e.target.blur();n&&n.focus()}});
-$('reset').onclick=()=>{if($('reset').dataset.arm){edits={};save();open(cur);delete $('reset').dataset.arm;$('reset').textContent='Reset to Excel data'}else{$('reset').dataset.arm=1;$('reset').textContent='Click again to discard all entries'}};
 open(cur);
 </script>
 </body>
