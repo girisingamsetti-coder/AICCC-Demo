@@ -28,6 +28,7 @@ import {
   ShieldAlert,
   Presentation,
   Settings,
+  Palette,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -157,7 +158,10 @@ export const SIDEBAR_ITEMS: SidebarItemConfig[] = [
     id: "settings",
     label: "Settings",
     icon: Settings,
-    children: [{ id: "settings-users", label: "Users", icon: Users }],
+    children: [
+      { id: "settings-users", label: "Users", icon: Users },
+      { id: "settings-theme", label: "Theme", icon: Palette },
+    ],
   },
 ];
 

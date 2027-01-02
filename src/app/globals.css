@@ -127,3 +127,190 @@
     font-family: inherit;
   }
 }
+
+/* =====================================================================
+   Glassmorphism Theme (data-theme="glass")
+   Default APCRDA theme (data-theme="apcrda" or unset) remains untouched.
+   ===================================================================== */
+html[data-theme="glass"] body {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(236, 72, 153, 0.22), transparent 38%),
+    radial-gradient(circle at 86% 12%, rgba(99, 102, 241, 0.24), transparent 40%),
+    radial-gradient(circle at 52% 92%, rgba(20, 184, 166, 0.18), transparent 42%),
+    linear-gradient(135deg, #F4EBFF 0%, #E6EEFF 50%, #FDECF4 100%) !important;
+  background-attachment: fixed !important;
+}
+
+html[data-theme="glass"] .app-shell,
+html[data-theme="glass"] .app-workspace {
+  background: transparent !important;
+}
+
+/* Header & Sidebar */
+html[data-theme="glass"] header {
+  background: rgba(255, 255, 255, 0.54) !important;
+  backdrop-filter: blur(20px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 8px 28px rgba(74, 29, 77, 0.09) !important;
+}
+
+html[data-theme="glass"] aside {
+  background: #FAF6F4 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: #EADADA !important;
+  box-shadow: 4px 0 24px rgba(74, 29, 77, 0.08) !important;
+}
+
+/* Glassmorphic Maroon surfaces — exact class token match (~=) so hover:/data-[]: variants never misfire */
+html[data-theme="glass"] main [class~="bg-[#8B1E3F]"],
+html[data-theme="glass"] main [class~="bg-[#8D1C36]"],
+html[data-theme="glass"] main [class~="bg-[#5B141A]"],
+html[data-theme="glass"] main [class~="bg-[#6E1631]"],
+html[data-theme="glass"] main [class~="bg-[#7A1A37]"],
+html[data-theme="glass"] aside [class~="bg-[#8B1E3F]"],
+html[data-theme="glass"] header [class~="bg-[#8B1E3F]"] {
+  background: linear-gradient(135deg, rgba(139, 30, 63, 0.90) 0%, rgba(102, 20, 45, 0.94) 100%) !important;
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 4px 14px rgba(110, 22, 49, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  color: #FFFFFF !important;
+}
+
+/* Primary frosted glass cards & panels — exact token match (~=) so hover: utilities & text-white elements are NEVER overwritten */
+html[data-theme="glass"] main [class~="bg-white"]:not([class~="bg-[#8B1E3F]"]):not([class~="bg-[#8D1C36]"]):not([class~="bg-[#5B141A]"]):not([class~="bg-[#6E1631]"]):not([class~="bg-[#7A1A37]"]):not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-slate-50"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FAF6F4]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FAF4F1]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FCF9F7]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FCF8F6]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FCF7F5]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FDF6EE]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FDF6F4]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FDF1EC]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FDF0F2]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FDF2F4]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#FFF9F6]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#F8FAFC]"]:not([class~="text-white"]),
+html[data-theme="glass"] main [class~="bg-[#F4F4F4]"]:not([class~="text-white"]) {
+  background-color: rgba(255, 255, 255, 0.64) !important;
+  backdrop-filter: blur(14px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(155%) !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 6px 22px rgba(59, 29, 74, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+/* Soft rose pill/badge tints */
+html[data-theme="glass"] main [class~="bg-[#FBE9EE]"],
+html[data-theme="glass"] main [class~="bg-[#F2E6E9]"],
+html[data-theme="glass"] main [class~="bg-[#F2E8E9]"] {
+  background-color: rgba(251, 233, 238, 0.78) !important;
+  border-color: rgba(139, 30, 63, 0.14) !important;
+  box-shadow: none !important;
+}
+
+/* Tables across Dashboard, RFI, CCTV Report & Settings */
+html[data-theme="glass"] main table {
+  background-color: transparent !important;
+}
+
+html[data-theme="glass"] main thead th {
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+}
+
+html[data-theme="glass"] main thead th[class~="bg-[#8B1E3F]"],
+html[data-theme="glass"] main thead th[class~="bg-[#8D1C36]"],
+html[data-theme="glass"] main thead th[class~="bg-[#5B141A]"],
+html[data-theme="glass"] main thead th[class~="bg-[#6E1631]"],
+html[data-theme="glass"] main thead th[class~="bg-[#7A1A37]"] {
+  background: linear-gradient(180deg, rgba(139, 30, 63, 0.94) 0%, rgba(110, 22, 49, 0.96) 100%) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+html[data-theme="glass"] main thead th:not([class~="text-white"]):not([class~="bg-[#8B1E3F]"]):not([class~="bg-[#8D1C36]"]):not([class~="bg-[#5B141A]"]):not([class~="bg-[#6E1631]"]):not([class~="bg-[#7A1A37]"]) {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+}
+
+html[data-theme="glass"] main tbody tr {
+  background-color: rgba(255, 255, 255, 0.48);
+}
+
+html[data-theme="glass"] main tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.60);
+}
+
+html[data-theme="glass"] main tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+}
+
+html[data-theme="glass"] main tfoot tr,
+html[data-theme="glass"] main tfoot td {
+  background-color: rgba(245, 226, 233, 0.94) !important;
+  backdrop-filter: blur(14px) !important;
+  color: #6E1631 !important;
+}
+
+/* Keep sticky table cells readable over scrolled content */
+html[data-theme="glass"] main td.sticky,
+html[data-theme="glass"] main th.sticky {
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+/* Glassmorphic maroon hover states */
+html[data-theme="glass"] main button[class~="bg-[#8B1E3F]"]:hover,
+html[data-theme="glass"] main button[class~="bg-[#8D1C36]"]:hover,
+html[data-theme="glass"] main button[class~="bg-[#5B141A]"]:hover {
+  background: linear-gradient(135deg, rgba(118, 22, 51, 0.95) 0%, rgba(86, 16, 37, 0.98) 100%) !important;
+}
+
+/* Inputs, selects & textareas */
+html[data-theme="glass"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="glass"] select,
+html[data-theme="glass"] textarea {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+
+/* Portaled Dialogs, Popovers, Select & Dropdown Menus (rendered directly under body) */
+html[data-theme="glass"] [role="dialog"],
+html[data-theme="glass"] [role="menu"],
+html[data-theme="glass"] [role="listbox"],
+html[data-theme="glass"] [data-slot="dialog-content"],
+html[data-theme="glass"] [data-slot="popover-content"],
+html[data-theme="glass"] [data-slot="dropdown-menu-content"],
+html[data-theme="glass"] [data-slot="select-content"] {
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(22px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  box-shadow: 0 18px 48px rgba(59, 29, 74, 0.16) !important;
+}
+
+/* Profile button & header dropdown stay crisp */
+html[data-theme="glass"] header button[class*="bg-white"] {
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+}
+
+html[data-theme="glass"] iframe {
+  background: transparent !important;
+}
+
+/* Keep CCTV image frames crisp dark behind photos */
+html[data-theme="glass"] main .bg-slate-900,
+html[data-theme="glass"] main .bg-slate-950 {
+  backdrop-filter: none !important;
+}
+
+/* Glass theme active card readability on Theme settings */
+html[data-theme="glass"] .bg-\[\#FDF0F2\] {
+  background-color: rgba(253, 240, 242, 0.72) !important;
+}

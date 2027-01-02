@@ -466,6 +466,98 @@ tfoot .sticky-l1, tfoot .sticky-l2, tfoot .sticky-l3 {
   flex: none;
 }
 
+/* Single Tab Picker Dropdown (M-book) */
+.tab-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.tab-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  min-width: 190px;
+  padding: 0 12px;
+  border: 1px solid #DFC4CB;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: var(--maroon-deep);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(139, 30, 63, 0.08);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.tab-picker-btn:hover {
+  border-color: var(--maroon);
+  background: #FCF5F7;
+}
+.tab-picker-btn .tp-label {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-picker-btn .tp-chev {
+  width: 14px;
+  height: 14px;
+  color: var(--maroon);
+  transition: transform 0.15s;
+  flex: none;
+}
+.tab-picker.open .tab-picker-btn .tp-chev {
+  transform: rotate(180deg);
+}
+.tab-picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  display: none;
+  min-width: 240px;
+  max-height: 68vh;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #E5D3D8;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: 0 10px 28px rgba(46, 38, 41, 0.16);
+}
+.tab-picker.open .tab-picker-menu {
+  display: block;
+}
+.tab-picker-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #3A2E31;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s, color 0.12s;
+}
+.tab-picker-menu button:hover {
+  background: #FAF2F4;
+  color: var(--maroon-deep);
+}
+.tab-picker-menu button[aria-selected="true"] {
+  background: var(--maroon);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+.tab-picker-menu button[aria-selected="true"] .src-dot {
+  background: #F5E0A3;
+}
+
 @media (max-width: 768px) {
   .top { padding: 8px 12px 0; }
   .workspace { padding: 8px 10px 12px; }
@@ -475,7 +567,14 @@ tfoot .sticky-l1, tfoot .sticky-l2, tfoot .sticky-l3 {
 <body>
 <header class="top">
   <div class="navrow">
-    <nav id="tabs" role="tablist" aria-label="M-book worksheets"></nav>
+    <div class="tab-picker" id="tabPicker">
+      <button type="button" class="tab-picker-btn" id="tabPickerBtn" aria-haspopup="listbox" aria-expanded="false">
+        <span class="src-dot" id="tabPickerDot" style="display:none"></span>
+        <span class="tp-label" id="tabPickerLabel">CE Summary</span>
+        <svg class="tp-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="tab-picker-menu" id="tabs" role="listbox" aria-label="M-book worksheets"></div>
+    </div>
     <div class="nav-right">
       <span class="amt-note">Amounts in Crores</span>
       <button type="button" class="exp-btn" id="expBtn" title="Export current tab">
@@ -900,8 +999,17 @@ function open(n){cur=n;const s=SH[n];if(!spill)mkspill();
   out+=h+'</table></div></section>'
  }
  $('wrap').innerHTML=out;$('wrap').className=(INPUT.includes(n)?'in':'')+(blocks.length===1?' single-tbl':' multi-fit');cells=[...$('wrap').querySelectorAll('td[data-a]')];paint();layoutTables();
- for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.sheet===n);}
-for(const n of DATA.names){const b=document.createElement('button');b.dataset.sheet=n;b.role='tab';if(INPUT.includes(n)){b.className='src';b.title='Editable input sheet';const dot=document.createElement('span');dot.className='src-dot';b.append(dot)}b.append(document.createTextNode(TAB_LABELS[n]||n));b.onclick=()=>open(n);$('tabs').append(b)}
+ for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.sheet===n);
+ const pl=$('tabPickerLabel'),pd=$('tabPickerDot');
+ if(pl)pl.textContent=(TAB_LABELS[n]||n).replace(/_/g,' ');
+ if(pd)pd.style.display=INPUT.includes(n)?'inline-block':'none';}
+for(const n of DATA.names){const b=document.createElement('button');b.type='button';b.dataset.sheet=n;b.role='option';if(INPUT.includes(n)){b.className='src';b.title='Editable input sheet';const dot=document.createElement('span');dot.className='src-dot';b.append(dot)}b.append(document.createTextNode((TAB_LABELS[n]||n).replace(/_/g,' ')));b.onclick=()=>{open(n);const tp=$('tabPicker'),tb=$('tabPickerBtn');if(tp)tp.classList.remove('open');if(tb)tb.setAttribute('aria-expanded','false')};$('tabs').append(b)}
+const tpWrap=$('tabPicker'),tpBtn=$('tabPickerBtn');
+if(tpWrap&&tpBtn){
+ tpBtn.onclick=e=>{e.stopPropagation();const o=tpWrap.classList.toggle('open');tpBtn.setAttribute('aria-expanded',String(o))};
+ document.addEventListener('click',e=>{if(!tpWrap.contains(e.target)){tpWrap.classList.remove('open');tpBtn.setAttribute('aria-expanded','false')}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){tpWrap.classList.remove('open');tpBtn.setAttribute('aria-expanded','false')}});
+}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(edits))}catch(e){}};
 $('wrap').addEventListener('focusin',e=>{const td=e.target,a=td.dataset.a;if(!a||!td.isContentEditable)return;const k=cur+'!'+a,v=k in edits?edits[k]:SH[cur].c[a];td.textContent=v??'';td.dataset.o=td.textContent});
 $('wrap').addEventListener('focusout',e=>{const td=e.target,a=td.dataset.a;if(!a||!td.isContentEditable)return;const t=td.textContent.trim();

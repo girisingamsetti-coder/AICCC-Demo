@@ -70,6 +70,7 @@ export const ALL_MENU_IDS = [
   "aiccc-reports-summary",
   "settings",
   "settings-users",
+  "settings-theme",
 ] as const;
 
 export function roleNameToEmail(name: string): string {
@@ -90,18 +91,21 @@ export function getDefaultAccessForRole(roleName: string): Record<string, Access
     const out = buildUniformAccess("read");
     out.settings = "write";
     out["settings-users"] = "write";
+    out["settings-theme"] = "write";
     return out;
   }
   if (roleName === "Project Manager") {
     const out = buildUniformAccess("write");
     out.settings = "none";
     out["settings-users"] = "none";
+    out["settings-theme"] = "none";
     return out;
   }
   // User, PMC, PGMC -> Read Only across non-settings modules by default
   const out = buildUniformAccess("read");
   out.settings = "none";
   out["settings-users"] = "none";
+  out["settings-theme"] = "none";
   return out;
 }
 
@@ -130,6 +134,7 @@ export function loadUsers(): ManagedUser[] {
       if (u.name === "Super Admin" || u.isSystem) {
         access.settings = "write";
         access["settings-users"] = "write";
+        access["settings-theme"] = "write";
       }
       return { ...u, active: u.active !== false, access };
     });
