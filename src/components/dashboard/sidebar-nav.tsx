@@ -27,6 +27,7 @@ import {
   Wrench,
   ShieldAlert,
   Presentation,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -152,6 +153,12 @@ export const SIDEBAR_ITEMS: SidebarItemConfig[] = [
       { id: "aiccc-reports-summary", label: "Summary Reports", icon: Contact },
     ],
   },
+  {
+    id: "settings",
+    label: "Settings",
+    icon: Settings,
+    children: [{ id: "settings-users", label: "Users", icon: Users }],
+  },
 ];
 
 function containsActiveItem(
@@ -178,6 +185,7 @@ interface SidebarNavProps {
   onCloseMobile: () => void;
   activeItemId: string;
   onSelectItem: (itemId: string, parentId?: string) => void;
+  items?: SidebarItemConfig[];
 }
 
 export function SidebarNav({
@@ -186,6 +194,7 @@ export function SidebarNav({
   onCloseMobile,
   activeItemId,
   onSelectItem,
+  items = SIDEBAR_ITEMS,
 }: SidebarNavProps) {
   const [hoverExpanded, setHoverExpanded] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
@@ -193,6 +202,7 @@ export function SidebarNav({
     ens: false,
     "ens-social": false,
     presentation: false,
+    settings: false,
   });
 
   function handleGroupClick(item: SidebarItemConfig) {
@@ -293,7 +303,7 @@ export function SidebarNav({
       {/* Scrollable Navigation Tree */}
       <nav className="flex-1 overflow-y-auto px-2.5 py-3">
         <ul className="space-y-1">
-          {SIDEBAR_ITEMS.map((item) => renderNode(item, 0))}
+          {items.map((item) => renderNode(item, 0))}
         </ul>
       </nav>
     </aside>
@@ -304,7 +314,7 @@ export function SidebarNav({
       {/* Always-visible Icon Rail */}
       <nav className="flex-1 overflow-y-auto px-1.5 py-2.5">
         <ul className="flex flex-col items-center gap-1.5">
-          {SIDEBAR_ITEMS.map((item) => {
+          {items.map((item) => {
             const Icon = item.icon;
             const isGroupActive = containsActiveItem(item, activeItemId);
             const hasChildren = Boolean(
@@ -319,12 +329,6 @@ export function SidebarNav({
                   aria-label={item.label}
                   onMouseEnter={() => {
                     setHoverExpanded(true);
-                    if (hasChildren) {
-                      setExpandedGroups((prev) => ({
-                        ...prev,
-                        [item.id]: true,
-                      }));
-                    }
                   }}
                   onClick={() => {
                     if (hasChildren) {

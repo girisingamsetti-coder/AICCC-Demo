@@ -1,14 +1,26 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Clock } from "lucide-react";
+import { Clock, Eye, ShieldAlert } from "lucide-react";
 import { SiteHeader } from "@/components/dashboard/site-header";
 import { SidebarNav, SIDEBAR_ITEMS } from "@/components/dashboard/sidebar-nav";
 import { SummaryView } from "@/components/dashboard/summary-view";
 import { RfiChecklistView } from "@/components/dashboard/rfi-checklist-view";
 import { CctvObservationsView } from "@/components/dashboard/cctv-observations-view";
 import { CctvReportView } from "@/components/dashboard/cctv-report-view";
+import { UsersSettingsView } from "@/components/dashboard/users-settings-view";
 import { LoginScreen } from "@/components/dashboard/login-screen";
+import {
+  USERS_EVENT,
+  USERS_STORAGE_KEY,
+  buildDefaultUsers,
+  canWriteItem,
+  filterNavItems,
+  findUserByName,
+  getFirstAccessibleId,
+  hasAccessToItem,
+  loadUsers,
+} from "@/lib/access-control";
 import type { ExcelData, EntryLogRow } from "@/lib/types";
 
 const AUTH_STORAGE_KEY = "aiccc_logged_in_user";
@@ -20,9 +32,11 @@ const emptySubscribe = () => () => { };
 function subscribeToStorage(callback: () => void) {
   window.addEventListener("storage", callback);
   window.addEventListener(STORAGE_EVENT, callback);
+  window.addEventListener(USERS_EVENT, callback);
   return () => {
     window.removeEventListener("storage", callback);
     window.removeEventListener(STORAGE_EVENT, callback);
+    window.removeEventListener(USERS_EVENT, callback);
   };
 }
 
@@ -59,6 +73,26 @@ export default function Home() {
     () => readStorage(ACTIVE_TAB_STORAGE_KEY) || "ens-dashboard",
     () => "ens-dashboard"
   );
+  const usersRaw = useSyncExternalStore(
+    subscribeToStorage,
+    () => readStorage(USERS_STORAGE_KEY) || "",
+    () => ""
+  );
+  const managedUsers = useMemo(() => {
+    void usersRaw;
+    return typeof window === "undefined" ? buildDefaultUsers() : loadUsers();
+  }, [usersRaw]);
+  const currentUser = useMemo(
+    () => findUserByName(loggedInUser, managedUsers),
+    [loggedInUser, managedUsers]
+  );
+  const accessibleSidebarItems = useMemo(
+    () => (currentUser ? filterNavItems(SIDEBAR_ITEMS, currentUser) : []),
+    [currentUser]
+  );
+  const canAccessActive = hasAccessToItem(accessibleSidebarItems, activeSidebarId);
+  const canWriteActive = canWriteItem(currentUser, activeSidebarId);
+  const firstAccessibleId = getFirstAccessibleId(accessibleSidebarItems);
 
   useEffect(() => {
     let mounted = true;
@@ -147,6 +181,7 @@ export default function Home() {
   const isEsRfi = activeSidebarId === "ens-rfi";
   const isCctv = activeSidebarId === "ground-obs-feed";
   const isCctvReport = activeSidebarId === "reports-cctv";
+  const isSettingsUsers = activeSidebarId === "settings-users";
   const isHcmPresentation = activeSidebarId === "presentation-hcm";
   const isMbookPresentation = activeSidebarId === "presentation-mbook";
   const isMbookNewPresentation = activeSidebarId === "presentation-mbook-new";
@@ -245,23 +280,65 @@ export default function Home() {
           onCloseMobile={() => setSidebarOpen(false)}
           activeItemId={activeSidebarId}
           onSelectItem={handleSidebarSelect}
+          items={accessibleSidebarItems}
         />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          {canAccessActive && !canWriteActive && !isSettingsUsers && (
+            <div className="flex shrink-0 items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-[11px] font-medium text-amber-800">
+              <Eye className="h-3.5 w-3.5 shrink-0" />
+              <span>Read-only access for {selectedModuleLabel}. Editing actions are restricted.</span>
+            </div>
+          )}
           {/* Main content */}
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               className={
-                presentationHtmlPath
+                presentationHtmlPath && canAccessActive
                   ? "relative min-h-0 flex-1 overflow-hidden bg-[#fbf8f5]"
-                  : isEsRfi || isEsDashboard
-                    ? "min-h-0 flex-1 overflow-y-auto bg-[#FDF6F4] p-4 sm:p-5"
-                    : isCctv || isCctvReport
-                      ? "min-h-0 flex-1 overflow-y-auto bg-[#FFF9F6] p-3 sm:p-4"
-                      : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
+                  : isSettingsUsers
+                    ? "flex min-h-0 flex-1 flex-col overflow-hidden bg-[#FDF6F4] p-3 sm:p-4"
+                    : isEsRfi || isEsDashboard
+                      ? "min-h-0 flex-1 overflow-y-auto bg-[#FDF6F4] p-4 sm:p-5"
+                      : isCctv || isCctvReport
+                        ? "min-h-0 flex-1 overflow-y-auto bg-[#FFF9F6] p-3 sm:p-4"
+                        : "min-h-0 flex-1 overflow-y-auto bg-[#F1F4F7] p-4 sm:p-6"
               }
             >
-              {presentationHtmlPath ? (
+              {!canAccessActive ? (
+                <div className="grid min-h-[420px] place-items-center rounded-xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+                  <div className="max-w-md">
+                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-[#FDF0F2] text-[#8B1E3F]">
+                      <ShieldAlert className="h-6 w-6" />
+                    </div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#8B1E3F]">
+                      {selectedModuleLabel}
+                    </p>
+                    <h2 className="mt-1 text-2xl font-bold text-slate-800">
+                      Access Restricted
+                    </h2>
+                    <p className="mt-2 text-xs text-slate-500">
+                      Your account does not have permission to view this module.
+                      Contact an administrator to request access.
+                    </p>
+                    {firstAccessibleId && (
+                      <button
+                        type="button"
+                        onClick={() => handleSidebarSelect(firstAccessibleId)}
+                        className="mt-5 inline-flex items-center rounded-lg bg-[#8B1E3F] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#7A1A37]"
+                      >
+                        Go to Allowed Module
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : isSettingsUsers ? (
+                <UsersSettingsView
+                  users={managedUsers}
+                  canWrite={canWriteActive}
+                  currentUserName={loggedInUser}
+                />
+              ) : presentationHtmlPath ? (
                 <iframe
                   key={`${activeSidebarId}-${presentationVersion}`}
                   src={

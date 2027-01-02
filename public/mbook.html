@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>M-book – CE Wise Pending Bills (Rs. in Cr)</title>
+<title>MBook – CE Wise Pending Bills</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
@@ -333,7 +333,7 @@ td {
   background: #fff;
 }
 .n {
-  text-align: right;
+  text-align: center;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .f {
@@ -357,6 +357,115 @@ td:focus {
   background: #FEF2F2 !important;
 }
 
+
+/* Single-table detail registers: sticky maroon header + internal scroll */
+#wrap.single-tbl {
+  overflow: hidden;
+  padding: 12px 14px;
+}
+#wrap.single-tbl .tbl-block {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tbl-scroll {
+  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+table thead th,
+table thead td {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+table thead tr:nth-child(2) th,
+table thead tr:nth-child(2) td {
+  top: 25px;
+}
+td.c-c {
+  text-align: center;
+}
+td.name-col {
+  text-align: left;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-height: 1.32;
+  padding: 5px 8px;
+  text-wrap: pretty;
+}
+/* Frozen left identity columns on wide 36-col CE Wise / AGICL sheets */
+.sticky-l1 { position: sticky; left: 0; z-index: 4; }
+.sticky-l2 { position: sticky; left: var(--sl2, 46px); z-index: 4; }
+.sticky-l3 { position: sticky; left: var(--sl3, 171px); z-index: 4; box-shadow: 2px 0 4px rgba(31, 26, 28, 0.08); }
+thead .sticky-l1, thead .sticky-l2, thead .sticky-l3 { z-index: 9 !important; }
+td.sticky-l1, td.sticky-l2, td.sticky-l3 { background-clip: padding-box; }
+#wrap.in td.i.sticky-l2, #wrap.in td.i.sticky-l3 { background: var(--edit-bg); }
+td.f.sticky-l2, td.f.sticky-l3 { background: var(--formula-bg); }
+
+#wrap.multi-fit table { min-width: 100%; }
+
+table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  background: #F5E6EA !important;
+  color: #6E1631 !important;
+  font-weight: 700;
+  border-top: 2px solid var(--maroon) !important;
+  border-bottom: 1px solid var(--maroon) !important;
+  box-shadow: 0 -2px 5px rgba(31, 26, 28, 0.08);
+}
+tfoot .sticky-l1, tfoot .sticky-l2, tfoot .sticky-l3 {
+  z-index: 9 !important;
+}
+
+
+
+/* Right-side header group: Amounts note + Export button */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.amt-note {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6B7280;
+  white-space: nowrap;
+}
+/* Single Export Button matching AICCC Maroon theme */
+.exp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--maroon-deep);
+  border-radius: 7px;
+  background: var(--maroon);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  box-shadow: 0 1px 2px rgba(139, 30, 63, 0.22);
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+.exp-btn:hover {
+  background: var(--maroon-deep);
+}
+.exp-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
 @media (max-width: 768px) {
   .top { padding: 8px 12px 0; }
   .workspace { padding: 8px 10px 12px; }
@@ -367,6 +476,13 @@ td:focus {
 <header class="top">
   <div class="navrow">
     <nav id="tabs" role="tablist" aria-label="M-book worksheets"></nav>
+    <div class="nav-right">
+      <span class="amt-note">Amounts in Crores</span>
+      <button type="button" class="exp-btn" id="expBtn" title="Export current tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Export</span>
+      </button>
+    </div>
   </div>
 </header>
 <main class="workspace">
@@ -447,7 +563,7 @@ const HDR_BANDS={
  'CE Wise':[{r1:1,r2:2,c1:1,c2:38,t:{1:'hdr-main',2:'hdr-sub'},e:2},{r1:122,r2:122,c1:1,c2:37,t:{122:'tot'}}],
  'AGICL':[{r1:1,r2:2,c1:1,c2:38,t:{1:'hdr-main',2:'hdr-sub'},e:2}],
  'Finance':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1}],
- 'SoftTech':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1}],
+ 'SoftTech':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1},{r1:147,r2:147,c1:1,c2:99,t:{147:'tot'}}],
  'Arena':[{r1:1,r2:1,c1:1,c2:99,t:{1:'hdr-main'},e:1},{r1:107,r2:107,c1:1,c2:99,t:{107:'tot'}}],
  'AGICL MD':[{r1:3,r2:3,c1:2,c2:14,t:{3:'hdr-main'},e:3},{r1:3,r2:3,c1:16,c2:26,t:{3:'hdr-main'},e:3},{r1:11,r2:11,c1:16,c2:26,t:{11:'tot'}},{r1:29,r2:29,c1:2,c2:14,t:{29:'tot'}}],
  'Sheet16':[{r1:4,r2:4,c1:2,c2:15,t:{4:'hdr-main'},e:4},{r1:10,r2:10,c1:2,c2:15,t:{10:'tot'}}],
@@ -458,14 +574,14 @@ const HDR_BANDS={
 };
 const SHEET_TABLES={
  'CE Wise Summary':[
-  {title:'M-Book Recording — Chief Engineer Wise',r1:3,r2:17,c1:1,c2:10,hdr:[3,4],tot:[17],sno:1},
-  {title:'Bills Raising — Chief Engineer Wise',r1:20,r2:34,c1:1,c2:13,hdr:[20,21],tot:[34],sno:1},
-  {title:'Bill Processing & Payment — Chief Engineer Wise',r1:37,r2:51,c1:1,c2:14,hdr:[37,38],tot:[51],sno:1},
-  {title:'Implementing Agency Wise Summary',r1:55,r2:60,c1:1,c2:10,hdr:[55,56],tot:[60],sno:1}
+  {title:'M-Book Recording',r1:3,r2:17,c1:1,c2:10,hdr:[3,4],tot:[17],sno:1},
+  {title:'Bills',r1:20,r2:34,c1:1,c2:13,hdr:[20,21],tot:[34],sno:1},
+  {title:'Bill Processing & Payment',r1:37,r2:51,c1:1,c2:14,hdr:[37,38],tot:[51],sno:1},
+  {title:'Agency Summary',r1:55,r2:60,c1:1,c2:10,hdr:[55,56],tot:[60],sno:1}
  ],
  'PMC Wise':[
-  {title:'PMC Wise — M-Book Recording',r1:2,r2:16,c1:1,c2:10,hdr:[2,3],tot:[16],sno:1},
-  {title:'PMC Wise — Bills Raising',r1:20,r2:34,c1:1,c2:13,hdr:[20,21],tot:[34],sno:1}
+  {title:'M-Book Recording',r1:2,r2:16,c1:1,c2:10,hdr:[2,3],tot:[16],sno:1},
+  {title:'Bills Raising',r1:20,r2:34,c1:1,c2:13,hdr:[20,21],tot:[34],sno:1}
  ],
  'CM PPT Format':[
   {title:'Agency Wise — Bills & Payments Summary',r1:1,r2:14,c1:1,c2:16,hdr:[1,2],tot:[14],sno:1},
@@ -479,24 +595,30 @@ const SHEET_TABLES={
   {title:'Agency Wise — Bill Processing & Payment',r1:39,r2:52,c1:1,c2:14,hdr:[39,40],tot:[52],sno:1}
  ],
  'HM Report':[
-  {title:'APCRDA, ADCL & AGICL Bills Pending (Rs. In Crs)',r1:3,r2:18,c1:1,c2:16,hdr:[3,4,5],skip:[6],tot:[18],sno:0}
+  {title:'APCRDA, ADCL & AGICL Bills Pending',r1:3,r2:18,c1:1,c2:16,hdr:[3,4,5],skip:[6],tot:[18],sno:0}
  ],
  'CE Wise':[
-  {title:'Chief Engineer Wise — Detailed Work Register',r1:1,r2:122,c1:1,c2:37,hdr:[1,2],skip:[3,121],subtot:[15,22,35,73,76,79,86,89,108,110,117,120],tot:[122],sno:1}
+  {title:'Chief Engineer - Work Register',r1:1,r2:122,c1:1,c2:37,hdr:[1,2],skip:[3,121],subtot:[15,22,35,73,76,79,86,89,108,110,117,120],tot:[122],sno:1,sticky3:1}
  ],
  'AGICL':[
-  {title:'AGICL Works Register',r1:1,r2:32,c1:1,c2:38,hdr:[1,2],skip:[3],sno:1}
+  {title:'AGICL Works Register',r1:1,r2:32,c1:1,c2:38,hdr:[1,2],skip:[3],sno:1,sticky3:1}
  ],
  'AGICL MD':[
-  {title:'Abstract — Agency / Work Wise (Rs in Crores)',r1:3,r2:29,c1:2,c2:14,hdr:[3],skip:[4],tot:[29],sno:0},
-  {title:'Abstract — Agency Weekly Comparison (Rs in Crores)',r1:3,r2:11,c1:16,c2:26,hdr:[3],tot:[11],sno:1}
+  {title:'Abstract — Agency / Work Wise',r1:3,r2:29,c1:2,c2:14,hdr:[3],skip:[4],tot:[29],sno:0},
+  {title:'Abstract — Agency Weekly Comparison',r1:3,r2:11,c1:16,c2:26,hdr:[3],tot:[11],sno:1}
  ],
  'Sheet16':[
-  {title:'Abstract — Agency Wise (Rs in Crores)',r1:4,r2:10,c1:2,c2:15,hdr:[4],tot:[10],sno:1}
+  {title:'Abstract — Agency Wise',r1:4,r2:10,c1:2,c2:15,hdr:[4],tot:[10],sno:1}
  ],
- 'Arena':null,
- 'Finance':null,
- 'SoftTech':null,
+ 'Finance':[
+  {title:'Payment Register',r1:1,r2:825,c1:1,c2:15,hdr:[1],sno:1,flexCol:4,cols:[5,4,1,2,3,6,7,8,9,10,11,12,13,14,15],calcTot:['J','K'],unit:''}
+ ],
+ 'SoftTech':[
+  {title:'Financial Progress Register',r1:1,r2:147,c1:5,c2:15,hdr:[1],tot:[147],sno:1,flexCol:6}
+ ],
+ 'Arena':[
+  {title:'Work Completed & Certified',r1:1,r2:107,c1:1,c2:28,hdr:[1],tot:[107],sno:1,flexCol:2,unit:''}
+ ],
  'Agency_Pivot':null,
  'Entity_Pivot':null,
  'Finance_Pivot':null,
@@ -526,14 +648,35 @@ function blockColWidths(b,n,hid,s){
    if(typeof v==='number'){nc++;md=Math.max(md,v.toLocaleString('en-IN',{maximumFractionDigits:2}).length)}
    else if(sv.startsWith('=')){nc++;md=Math.max(md,9)}
    else{sc++;md=Math.max(md,sv.length)}}
-  const wp=Math.min(138,Math.ceil(mw*7.6+16));
-  w[c]=sc>nc&&md>12?Math.max(125,Math.min(198,Math.ceil(md*6.8+16))):md<=4&&mw<=8?Math.max(64,wp):Math.max(wp,Math.min(114,Math.max(82,Math.ceil(md*7.6+16))))}
+  const wp=Math.min(142,Math.ceil(mw*7.6+16));
+  const colL=NC(c),isCode=CENTER_COLS[n]&&CENTER_COLS[n].has(colL);
+  if(b.flexCol===c){w[c]=340;continue;}
+  if((n==='CE Wise'||n==='AGICL')&&c===2){w[c]=290;continue;}
+  if(WIN_HDR_CELLS[n]&&WIN_HDR_CELLS[n].has(colL+'1')){w[c]=Math.max(146,Math.min(165,Math.ceil(md*7.5+18)));continue;}
+  if(isCode){w[c]=Math.max(wp,Math.min(155,Math.max(92,Math.ceil(md*7.5+18))));continue;}
+  if(n==='Finance'&&colL==='K'){w[c]=Math.max(124,wp);continue;}
+  w[c]=sc>nc&&md>12?Math.max(140,Math.min(230,Math.ceil(md*7.0+18))):md<=4&&mw<=8?Math.max(64,wp):Math.max(wp,Math.min(148,Math.max(86,Math.ceil(md*7.8+18))))}
  return w
 }
+const WIN_HDR_CELLS={
+ 'CE Wise':new Set(['A1']),
+ 'Finance':new Set(['E1']),
+ 'SoftTech':new Set(['E1']),
+ 'Arena':new Set(['A1']),
+ 'Finance_Pivot':new Set(['A1']),
+ 'AGICL':new Set(['A1'])
+};
+const CE_SUBTOTS=new Set([15,22,35,73,76,79,86,89,108,110,117,120]);
 function rowDisplayOverride(n,a,txt){
+ if(WIN_HDR_CELLS[n]&&WIN_HDR_CELLS[n].has(a))return'Work Order Number';
  if(n==='CE Wise Summary'&&a==='A2'&&txt==='..')return'Chief Engineer';
- if(n==='CE Wise'&&a==='A122'&&!txt)return'Grand Total';
- return txt;
+ if(n==='CE Wise'){
+  if(a==='A122'&&!txt)return'Grand Total';
+  const rr=+a.replace(/^[A-Z]+/,'');
+  if(a[0]==='A'&&CE_SUBTOTS.has(rr)&&!txt)return'Subtotal';
+ }
+ if(n==='SoftTech'&&a==='F147'&&!txt)return'Total';
+ return String(txt||'').replace(/\s*\(\s*Rs\.?\s*in\s*(?:Crs?|Crores?)\s*\)/gi,'').trim();
 }
 function cellKind(n,r,c,raw){
  for(const b of (HDR_BANDS[n]||[])){
@@ -554,14 +697,135 @@ function roleCls(txt){
  if(t.includes('comm')||t.includes('md')||t.includes('govt')||t.includes('proceed'))return'role-gov';
  return'';
 }
+const DEC_COLS={
+ 'CE Wise Summary':new Set(['C','D','E','F','G','H','I','J','K','L','M','N']),
+ 'PMC Wise':new Set(['C','D','E','F','G','H','I','J','K','L','M']),
+ 'CE Wise':new Set(['C','J','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK']),
+ 'Finance':new Set(['K']),
+ 'SoftTech':new Set(['L','M','O'])
+};
+const NAME_COLS={'CE Wise':'B','Finance':'D','SoftTech':'F','Arena':'B','AGICL':'B'};
+const CENTER_COLS={
+ 'CE Wise':new Set(['A','D','E','F','G','H']),
+ 'Finance':new Set(['A','E','L','N','O']),
+ 'SoftTech':new Set(['E']),
+ 'Arena':new Set(['A','F'])
+};
 function show(v,s,a){if(v==null)return'';if(typeof v==='number'){if(SH[s].d.includes(a))return new Date((v-25569)*864e5).toISOString().slice(0,10).split('-').reverse().join('-');
- if(SH[s].p.includes(a))return(v*100).toFixed(2)+'%';return v.toLocaleString('en-IN',{maximumFractionDigits:2})}return String(v).trim()}
-function paint(){memo={};spill=null;for(const td of cells){if(!td.dataset.a)continue;const v=safe(cur,td.dataset.a);const txt=rowDisplayOverride(cur,td.dataset.a,show(v,cur,td.dataset.a));td.textContent=txt;const isHdr=td.classList.contains('hdr-main')||td.classList.contains('hdr-sub')||td.classList.contains('hdr-title')||td.classList.contains('hdr-role')||td.classList.contains('hdr-idx');td.classList.toggle('n',typeof v==='number'&&!isHdr);td.classList.toggle('bad',typeof v==='string'&&v[0]==='#');if(td.classList.contains('hdr-role')){td.classList.remove('role-eng','role-con','role-pmc','role-fin','role-gov');const rc=roleCls(txt);if(rc)td.classList.add(rc)}}}
+ if(SH[s].p.includes(a))return(v*100).toFixed(2)+'%';const colL=a.replace(/\d+$/,'');const minD=(DEC_COLS[s]&&DEC_COLS[s].has(colL)&&!isCECount(s,a))?2:(Number.isInteger(v)?0:2);return v.toLocaleString('en-IN',{minimumFractionDigits:minD,maximumFractionDigits:2})}return String(v).trim()}
+function isCECount(s,a){return s==='CE Wise'&&a.startsWith('B');}
+function paint(){memo={};spill=null;for(const td of cells){if(!td.dataset.a)continue;const v=safe(cur,td.dataset.a);const txt=rowDisplayOverride(cur,td.dataset.a,show(v,cur,td.dataset.a));td.textContent=txt;const isHdr=td.classList.contains('hdr-main')||td.classList.contains('hdr-sub')||td.classList.contains('hdr-title')||td.classList.contains('hdr-role')||td.classList.contains('hdr-idx');const colL=td.dataset.a.replace(/\d+$/,'');const isLbl=td.classList.contains('subtot')||td.classList.contains('tot');const isC=!isHdr&&(((CENTER_COLS[cur]&&CENTER_COLS[cur].has(colL))&&!isLbl)||txt==='-');td.classList.toggle('n',typeof v==='number'&&!isHdr&&!isC);td.classList.toggle('c-c',isC);td.classList.toggle('bad',typeof v==='string'&&v[0]==='#');if(td.classList.contains('hdr-role')){td.classList.remove('role-eng','role-con','role-pmc','role-fin','role-gov');const rc=roleCls(txt);if(rc)td.classList.add(rc)}}for(const tc of $('wrap').querySelectorAll('td[data-calctot]')){const col=tc.dataset.calctot,r1=+tc.dataset.r1,r2=+tc.dataset.r2;let sum=0;for(let rr=r1;rr<=r2;rr++){const v=safe(cur,col+rr);if(typeof v==='number'&&!isNaN(v))sum+=v;}const minD=(DEC_COLS[cur]&&DEC_COLS[cur].has(col))?2:0;tc.textContent=sum.toLocaleString('en-IN',{minimumFractionDigits:minD,maximumFractionDigits:2});}}
+function isRemHeader(s,b,c){
+ return (b.hdr||[]).some(r=>String(s.c[NC(c)+r]||'').trim().toLowerCase()==='remarks');
+}
+function layoutTables(){
+ const blocks=[...$('wrap').querySelectorAll('.tbl-block')];
+ if(!blocks.length)return;
+ const s=SH[cur],defs=blockDefs(cur,s);
+ if(blocks.length===1){
+  const b=defs[0],tbl=blocks[0].querySelector('table'),scrl=blocks[0].querySelector('.tbl-scroll');
+  if(!tbl||!scrl||!b.flexCol)return;
+  const cw=blockColWidths(b,cur,new Set(s.h||[]),s);
+  const vc=(b.cols||Array.from({length:b.c2-b.c1+1},(_,i)=>b.c1+i)).filter(c=>!(s.h||[]).includes(NC(c)));
+  const cols=[...tbl.querySelectorAll('colgroup col')];
+  const W=scrl.clientWidth||tbl.parentElement.clientWidth;
+  const snoW=b.sno?54:0;
+  const baseNameW=Math.min(340,Math.max(240,Math.round(W*0.25)));
+  const winFixedW=146;
+  const adjIdx=[],nat=[];
+  let nameIdx=-1,winIdx=-1;
+  for(let k=0;k<cols.length;k++){
+   const isSno=b.sno&&k===0;
+   const cNum=isSno?0:vc[b.sno?k-1:k];
+   if(isSno){cols[k].style.width=snoW+'px';}
+   else if(cNum===b.flexCol){nameIdx=k;}
+   else{
+    adjIdx.push(k);nat[k]=cw[cNum]||100;
+    if(WIN_HDR_CELLS[cur]&&WIN_HDR_CELLS[cur].has(NC(cNum)+'1'))winIdx=k;
+   }
+  }
+  const natSum=adjIdx.reduce((a,k)=>a+nat[k],0);
+  const targetRest=Math.max(natSum,W-snoW-baseNameW);
+  let used=0,savedWin=0;
+  adjIdx.forEach((k,idx)=>{
+   const rawW=idx===adjIdx.length-1?Math.round(targetRest-used):Math.round(nat[k]*targetRest/Math.max(1,natSum));
+   used+=rawW;
+   if(k===winIdx&&rawW>winFixedW){savedWin=rawW-winFixedW;cols[k].style.width=winFixedW+'px';}
+   else cols[k].style.width=rawW+'px';
+  });
+  if(nameIdx>=0)cols[nameIdx].style.width=(baseNameW+savedWin)+'px';
+  tbl.style.width=Math.max(W,snoW+baseNameW+targetRest)+'px';
+  return;
+ }
+ // Compute natural per-column base widths across all tables on multi-table sheets
+ const baseMap=defs.map(b=>({b,cw:blockColWidths(b,cur,new Set(s.h||[]),s)}));
+ const lockFirst=[0,1,2,3]; // [S.No, col1, col2, col3]
+ const firstW={0:46};
+ for(const ci of [1,2,3]){
+  let mx=0;
+  for(const {b,cw} of baseMap){
+   const vc=(b.cols||Array.from({length:b.c2-b.c1+1},(_,i)=>b.c1+i)).filter(c=>!(s.h||[]).includes(NC(c)));
+   const cIdx=vc[ci-1];
+   if(cIdx!==undefined&&cw[cIdx])mx=Math.max(mx,cw[cIdx]);
+  }
+  if(mx)firstW[ci]=mx;
+ }
+ // Shared Remarks width across any tables in this sheet that have a Remarks column
+ let remW=0;
+ for(const {b,cw} of baseMap){
+  for(const c in cw)if(isRemHeader(s,b,+c))remW=Math.max(remW,Math.round(cw[c]*1.5));
+ }
+ remW=remW?Math.max(120,Math.min(200,remW)):0;
+
+ blocks.forEach((blk,bi)=>{
+  const tbl=blk.querySelector('table'),scrl=blk.querySelector('.tbl-scroll');
+  if(!tbl||!scrl)return;
+  const cols=[...tbl.querySelectorAll('colgroup col')];
+  const {b,cw}=baseMap[bi];
+  const vc=(b.cols||Array.from({length:b.c2-b.c1+1},(_,i)=>b.c1+i)).filter(c=>!(s.h||[]).includes(NC(c)));
+  const W=scrl.clientWidth||tbl.parentElement.clientWidth;
+  let fixedSum=0,remPos=-1;
+  const nat=[],adjIdx=[];
+  for(let k=0;k<cols.length;k++){
+   const isSno=b.sno&&k===0;
+   const cNum=isSno?0:vc[b.sno?k-1:k];
+   const natW=isSno?46:(cw[cNum]||86);
+   nat[k]=natW;
+   const posIdx=b.sno?k:k+1;
+   if(posIdx<=3&&firstW[posIdx]){
+    cols[k].style.width=firstW[posIdx]+'px';
+    fixedSum+=firstW[posIdx];
+   }else if(!isSno&&isRemHeader(s,b,cNum)){
+    remPos=k;
+    cols[k].style.width=remW+'px';
+    fixedSum+=remW;
+   }else{
+    adjIdx.push(k);
+   }
+  }
+  const adjNatSum=adjIdx.reduce((acc,k)=>acc+nat[k],0);
+  const targetAdj=Math.max(adjNatSum,W-fixedSum);
+  let totalW=fixedSum;
+  if(adjIdx.length){
+   let used=0;
+   adjIdx.forEach((k,idx)=>{
+    const w=idx===adjIdx.length-1?Math.round(targetAdj-used):Math.round(nat[k]*targetAdj/Math.max(1,adjNatSum));
+    used+=w;
+    cols[k].style.width=w+'px';
+    totalW+=w;
+   });
+  }else{
+   totalW=Math.max(fixedSum,W);
+  }
+  tbl.style.width=Math.max(W,totalW)+'px';
+ });
+}
 function open(n){cur=n;const s=SH[n];if(!spill)mkspill();
  const hid=new Set(s.h||[]),blocks=blockDefs(n,s);
  let out='';
  for(const b of blocks){
   const span={},alias={},skip=new Set(),hdrSet=new Set(b.hdr||[]),skipRows=new Set(b.skip||[]),totSet=new Set(b.tot||[]),subtotSet=new Set(b.subtot||[]);
+  const cw=blockColWidths(b,n,hid,s);
   for(const m of s.m){
    const[a,x]=m.split(':'),[mc1,mr1]=AD(a),[mc2,mr2]=AD(x);
    if(mr2<b.r1||mr1>b.r2||mc2<b.c1||mc1>b.c2)continue;
@@ -572,27 +836,36 @@ function open(n){cur=n;const s=SH[n];if(!spill)mkspill();
    if(top!==a)alias[top]=a;
    for(let r=cr1;r<=cr2;r++)for(let c=vis[0];c<=vis[vis.length-1];c++)if(NC(c)+r!==top)skip.add(NC(c)+r)
   }
-  const cw=blockColWidths(b,n,hid,s);
-  let tw=b.sno?46:0;for(let c=b.c1;c<=b.c2;c++)if(!hid.has(NC(c)))tw+=cw[c];
+  const visCols=(b.cols||Array.from({length:b.c2-b.c1+1},(_,i)=>b.c1+i)).filter(c=>!hid.has(NC(c)));
+  let tw=b.sno?46:0;for(const c of visCols)tw+=cw[c];
   let snoCount=0,dataRows=0;
   for(let r=b.r1;r<=b.r2;r++)if(!skipRows.has(r)&&!hdrSet.has(r)&&!totSet.has(r)&&!subtotSet.has(r))dataRows++;
-  let h=`<section class="tbl-block"><div class="tbl-head"><span class="tbl-title">${b.title}</span><span class="tbl-meta">${dataRows} rows · Rs. in Cr</span></div><table style="width:max(${tw}px,100%)"><colgroup>`;
+  const metaLabel=`${dataRows} rows`;
+  const tblWidth=`max(${tw}px,100%)`;
+  let h=`<section class="tbl-block"><div class="tbl-head"><span class="tbl-title">${b.title}</span><span class="tbl-meta">${metaLabel}</span></div><div class="tbl-scroll"><table style="width:${tblWidth}${b.sticky3?`;--sl2:46px;--sl3:${46+cw[b.c1]}px`:''}"><colgroup>`;
   if(b.sno)h+='<col style="width:46px">';
-  for(let c=b.c1;c<=b.c2;c++)if(!hid.has(NC(c)))h+=`<col style="width:${cw[c]}px">`;
-  h+='</colgroup><tbody>';
+  for(const c of visCols)h+=b.flexCol===c?'<col>':`<col style="width:${cw[c]}px">`;
+  h+='</colgroup>';
   const hdrRows=(b.hdr||[]).slice().sort((x,y)=>x-y),firstHdr=hdrRows[0],lastHdr=hdrRows[hdrRows.length-1];
+  let inHead=false,inBody=false,footHtml='';
+  const stickyTotRow=(blocks.length===1&&b.tot&&b.tot.length)?Math.max(...b.tot):-1;
   for(let r=b.r1;r<=b.r2;r++){
    if(skipRows.has(r))continue;
-   const isHdr=hdrSet.has(r),isTot=totSet.has(r),isSub=subtotSet.has(r);
-   h+='<tr>';
-   if(b.sno){
-    if(isHdr){if(r===firstHdr)h+=`<th class="sno-h hdr-main${hdrRows.length===1?' hdr-end':''}" rowspan="${hdrRows.length}">S.No</th>`;}
-    else if(isTot)h+='<td class="sno tot"></td>';
-    else if(isSub)h+='<td class="sno subtot"></td>';
-    else h+=`<td class="sno">${++snoCount}</td>`;
+   const isHdr=hdrSet.has(r),isTot=totSet.has(r),isSub=subtotSet.has(r),toFoot=(r===stickyTotRow);
+   if(!toFoot){
+    if(isHdr&&!inHead){h+='<thead>';inHead=true;}
+    if(!isHdr&&!inBody){if(inHead){h+='</thead>';inHead=false;}h+='<tbody>';inBody=true;}
    }
-   for(let c=b.c1;c<=b.c2;c++){
-    const a=NC(c)+r;if(skip.has(a)||hid.has(NC(c)))continue;
+   let row='<tr>';
+   if(b.sno){
+    const sc1=b.sticky3?' sticky-l1':'';
+    if(isHdr){if(r===firstHdr)row+=`<th class="sno-h hdr-main${hdrRows.length===1?' hdr-end':''}${sc1}" rowspan="${hdrRows.length}">S.No</th>`;}
+    else if(isTot)row+=`<td class="sno tot${sc1}"></td>`;
+    else if(isSub)row+=`<td class="sno subtot${sc1}"></td>`;
+    else row+=`<td class="sno${sc1}">${++snoCount}</td>`;
+   }
+   for(const c of visCols){
+    const a=NC(c)+r;if(skip.has(a))continue;
     const ca=alias[a]||a,raw=s.c[ca],f=(typeof raw==='string'&&raw[0]==='=')||(n+'!'+ca)in spill;
     let hk=cellKind(n,r,c,raw);
     if(!hk&&isTot)hk='tot';
@@ -602,15 +875,32 @@ function open(n){cur=n;const s=SH[n];if(!spill)mkspill();
      else if(r===lastHdr&&hdrRows.length>=3&&b.hdr.length>=3&&(n==='CE Wise Summary'||n==='PMC Wise'||n==='Agency wise Summary'||(n==='CM PPT Format'&&r===22)))hk='hdr-role hdr-end';
      else hk='hdr-sub'+(r===lastHdr?' hdr-end':'');
     }
+    const sc=b.sticky3?(c===1?' sticky-l2':c===2?' sticky-l3':''):'';
     const sp=span[a]?` colspan=${span[a][0]} rowspan=${span[a][1]}`:'';
-    const lock=f||hk.startsWith('hdr-')||hk==='tot'||hk==='subtot'||(n==='CE Wise'&&ca==='A122');
-    h+=`<td data-a="${ca}"${sp} class="${f?'f':'i'}${hk?' '+hk:''}" ${lock?'':'contenteditable="plaintext-only"'}></td>`
+    const lock=f||hk.startsWith('hdr-')||hk==='tot'||hk==='subtot'||(n==='CE Wise'&&ca==='A122')||(n==='SoftTech'&&ca==='F147');
+    const nc=(!isHdr&&!isTot&&!isSub&&NAME_COLS[n]===NC(c))?' name-col':'';
+    row+=`<td data-a="${ca}"${sp} class="${f?'f':'i'}${hk?' '+hk:''}${sc}${nc}" ${lock?'':'contenteditable="plaintext-only"'}></td>`
    }
-   h+='</tr>'
+   row+='</tr>';
+   if(toFoot)footHtml=row;else h+=row;
   }
-  out+=h+'</tbody></table></section>'
+  if(!footHtml&&b.calcTot&&b.calcTot.length){
+   let row='<tr>';
+   if(b.sno)row+='<td class="sno tot"></td>';
+   for(let vi=0;vi<visCols.length;vi++){
+    const colL=NC(visCols[vi]);
+    if(vi===0)row+='<td class="tot">Total</td>';
+    else if(b.calcTot.includes(colL))row+=`<td class="tot n" data-calctot="${colL}" data-r1="${b.r1+1}" data-r2="${b.r2}"></td>`;
+    else row+='<td class="tot"></td>';
+   }
+   footHtml=row+'</tr>';
+  }
+  if(inHead)h+='</thead>';
+  if(inBody)h+='</tbody>';
+  if(footHtml)h+=`<tfoot>${footHtml}</tfoot>`;
+  out+=h+'</table></div></section>'
  }
- $('wrap').innerHTML=out;$('wrap').className=INPUT.includes(n)?'in':'';cells=[...$('wrap').querySelectorAll('td[data-a]')];paint();
+ $('wrap').innerHTML=out;$('wrap').className=(INPUT.includes(n)?'in':'')+(blocks.length===1?' single-tbl':' multi-fit');cells=[...$('wrap').querySelectorAll('td[data-a]')];paint();layoutTables();
  for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.sheet===n);}
 for(const n of DATA.names.filter(n=>!(DATA.help||[]).includes(n))){const b=document.createElement('button');b.dataset.sheet=n;b.role='tab';if(INPUT.includes(n)){b.className='src';b.title='Editable input sheet';const dot=document.createElement('span');dot.className='src-dot';b.append(dot)}b.append(document.createTextNode(TAB_LABELS[n]||n));b.onclick=()=>open(n);$('tabs').append(b)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(edits))}catch(e){}};
@@ -619,6 +909,133 @@ $('wrap').addEventListener('focusout',e=>{const td=e.target,a=td.dataset.a;if(!a
  if(t!==String(td.dataset.o).trim()){const d=t.match(/^(\d\d)-(\d\d)-(\d{4})$/),n=t.replace(/,/g,'');edits[cur+'!'+a]=t===''?'':d&&SH[cur].d.includes(a)?Date.UTC(d[3],d[2]-1,d[1])/864e5+25569:t.endsWith('%')?parseFloat(t)/100:isNaN(n)?t:+n;save()}
  setTimeout(()=>{if(!document.activeElement.isContentEditable)paint();else{memo={};spill=null;for(const x of cells)if(x!==document.activeElement){x.textContent=show(safe(cur,x.dataset.a),cur,x.dataset.a)}}})});
 $('wrap').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const[c,r]=AD(e.target.dataset.a),n=$('wrap').querySelector(`[data-a="${NC(c)+(r+1)}"]`);e.target.blur();n&&n.focus()}});
+
+
+function expFilename(){
+ const tab=(TAB_LABELS[cur]||cur).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
+ const d=new Date();
+ const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ return 'MBook_'+tab+'_'+ds+'.xls';
+}
+function triggerDownload(blob,name){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function escHtml(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function rgbToHex(rgb){
+ if(!rgb)return'';
+ if(rgb[0]==='#')return rgb;
+ const m=rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+ if(!m)return'';
+ return'#'+[+m[1],+m[2],+m[3]].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function exportCurrentTab(){
+ const blks=[...$('wrap').querySelectorAll('.tbl-block')];
+ if(!blks.length)return;
+ const sheetLabel=(TAB_LABELS[cur]||cur).replace(/[\\/?*\[\]:]/g,' ').trim().slice(0,31)||'Sheet1';
+ const css=[
+  'body{font-family:Poppins,Calibri,Arial,sans-serif;background:#FFFFFF;margin:0}',
+  'table{border-collapse:collapse;font-family:Poppins,Calibri,Arial,sans-serif;font-size:10pt;color:#2E2629}',
+  'td,th{border:1px solid #EFE7E2;padding:4px 6px;vertical-align:middle;white-space:normal;mso-wrap-text:yes}',
+  '.card-title{background:#FAF3F0;color:#8B1E3F;font-weight:bold;font-size:10.5pt;text-align:left;border:1px solid #EAE2DD;border-right:none;padding:6px 8px}',
+  '.card-meta{background:#FAF3F0;color:#6B7280;font-weight:bold;font-size:8.5pt;text-align:right;border:1px solid #EAE2DD;border-left:none;padding:6px 8px}',
+  '.hdr-main{background:#8B1E3F;color:#FFFFFF;font-weight:bold;font-size:9pt;text-align:center;border:1px solid #A64662}',
+  '.hdr-sub{background:#F4E6E9;color:#6E1631;font-weight:bold;font-size:9pt;text-align:center;border:1px solid #E2C8CF}',
+  '.hdr-title{background:#6E1631;color:#FFFFFF;font-weight:bold;font-size:10pt;text-align:center;border:1px solid #96455D}',
+  '.hdr-idx{background:#F7EFE9;color:#6E5D61;font-weight:bold;font-size:8.5pt;text-align:center;border:1px solid #E3D3CB}',
+  '.role-eng{background:#FBECEF;color:#8B1E3F;font-weight:bold;font-size:8.5pt;text-align:center;border:1px solid #E3D3CB;border-bottom:2px solid #8B1E3F}',
+  '.role-con{background:#FEF3C7;color:#92400E;font-weight:bold;font-size:8.5pt;text-align:center;border:1px solid #E3D3CB;border-bottom:2px solid #8B1E3F}',
+  '.role-pmc{background:#E6F4F1;color:#115E59;font-weight:bold;font-size:8.5pt;text-align:center;border:1px solid #E3D3CB;border-bottom:2px solid #8B1E3F}',
+  '.role-fin{background:#EAF1FB;color:#1E3A5F;font-weight:bold;font-size:8.5pt;text-align:center;border:1px solid #E3D3CB;border-bottom:2px solid #8B1E3F}',
+  '.role-gov{background:#F3EDF8;color:#5B21B6;font-weight:bold;font-size:8.5pt;text-align:center;border:1px solid #E3D3CB;border-bottom:2px solid #8B1E3F}',
+  '.role-def{background:#FAF3F0;color:#4A3E42;font-weight:bold;font-size:8.5pt;text-align:center;border:1px solid #E3D3CB;border-bottom:2px solid #8B1E3F}',
+  '.sno{background:#FCF9F7;color:#6E5D61;font-weight:bold;text-align:center;border:1px solid #DFD4CE}',
+  '.subtot{background:#FAF0EC;color:#1F1A1C;font-weight:bold;border-top:1px solid #C89B3C;border-bottom:1.5px solid #D4B59E}',
+  '.tot{background:#F5E6EA;color:#6E1631;font-weight:bold;border-top:2px solid #8B1E3F;border-bottom:2px solid #8B1E3F}'
+ ].join('\n');
+ const parts=[
+  '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">',
+  '<head><meta charset="utf-8">',
+  '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>'+escHtml(sheetLabel)+'</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->',
+  '<style>'+css+'</style></head><body>'
+ ];
+ const isInput=INPUT.includes(cur);
+ blks.forEach((blk,bi)=>{
+  if(bi>0)parts.push('<table><tr><td style="border:0;height:14px"></td></tr></table>');
+  const tbl=blk.querySelector('table'),t=blk.querySelector('.tbl-title'),m=blk.querySelector('.tbl-meta');
+  const colEls=[...tbl.querySelectorAll('colgroup col')];
+  const colWidths=colEls.map(c=>Math.max(46,Math.round(c.getBoundingClientRect().width||parseFloat(c.style.width)||90)));
+  const colCnt=colWidths.length||1;
+  parts.push('<table><colgroup>');
+  for(const w of colWidths)parts.push('<col width="'+w+'" style="width:'+w+'px">');
+  parts.push('</colgroup>');
+  if(t){
+   const metaSpan=Math.min(2,Math.max(1,colCnt-1));
+   const titleSpan=colCnt-metaSpan;
+   if(m&&colCnt>=2){
+    parts.push('<tr><td class="card-title" colspan="'+titleSpan+'">'+escHtml(t.textContent)+'</td><td class="card-meta" colspan="'+metaSpan+'">'+escHtml(m.textContent)+'</td></tr>');
+   }else{
+    parts.push('<tr><td class="card-title" style="border-right:1px solid #EAE2DD" colspan="'+colCnt+'">'+escHtml(t.textContent)+'</td></tr>');
+   }
+  }
+  for(const tr of tbl.querySelectorAll('tr')){
+   const trH=Math.max(20,Math.round(tr.getBoundingClientRect().height||22));
+   const trPt=(trH*0.75).toFixed(1);
+   parts.push('<tr height="'+trH+'" style="height:'+trPt+'pt;mso-height-source:userset">');
+   for(const cell of tr.cells){
+    const cl=cell.classList;
+    const sp=(cell.colSpan>1?' colspan="'+cell.colSpan+'"':'')+(cell.rowSpan>1?' rowspan="'+cell.rowSpan+'"':'');
+    const rawTxt=cell.textContent.replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').trim();
+    const isHdr=cl.contains('hdr-main')||cl.contains('hdr-title')||cl.contains('hdr-sub')||cl.contains('hdr-role')||cl.contains('hdr-idx');
+    const isTot=cl.contains('tot'),isSub=cl.contains('subtot'),isSno=cl.contains('sno');
+    let cls='',styles=[];
+    if(cl.contains('hdr-main'))cls='hdr-main';
+    else if(cl.contains('hdr-title'))cls='hdr-title';
+    else if(cl.contains('hdr-sub'))cls='hdr-sub';
+    else if(cl.contains('hdr-role'))cls=cl.contains('role-eng')?'role-eng':cl.contains('role-con')?'role-con':cl.contains('role-pmc')?'role-pmc':cl.contains('role-fin')?'role-fin':cl.contains('role-gov')?'role-gov':'role-def';
+    else if(cl.contains('hdr-idx'))cls='hdr-idx';
+    else if(isTot)cls='tot';
+    else if(isSub)cls='subtot';
+    else if(isSno)cls='sno';
+    else if(isInput&&cl.contains('i'))styles.push('background:#FFFBEB');
+    else if(cl.contains('f'))styles.push('background:#FAF7F5');
+    else styles.push('background:#FFFFFF');
+    if(!isHdr){
+     if(cl.contains('n')||cl.contains('c-c')||isSno)styles.push('text-align:center');
+     else styles.push('text-align:left');
+    }
+    if(cl.contains('hdr-end')&&!cl.contains('hdr-role'))styles.push('border-bottom:2px solid #8B1E3F');
+    const cs=getComputedStyle(cell);
+    if(!isHdr&&cs.color&&rgbToHex(cs.color)==='#b3261e')styles.push('color:#B3261E;font-weight:bold');
+    let numAttr='';
+    const cleanNum=rawTxt.replace(/,/g,'');
+    const isPct=!isHdr&&/%$/.test(cleanNum)&&!isNaN(cleanNum.slice(0,-1));
+    const isNum=!isHdr&&cleanNum!==''&&!isNaN(cleanNum)&&/^-?\d+(\.\d+)?$/.test(cleanNum);
+    if(isPct){
+     const pv=parseFloat(cleanNum)/100;
+     numAttr=' x:num="'+pv+'"';
+     styles.push('mso-number-format:"0.00%"');
+    }else if(isNum){
+     numAttr=' x:num="'+cleanNum+'"';
+     styles.push(cleanNum.includes('.')?'mso-number-format:"#,##0.00"':'mso-number-format:"#,##0"');
+    }else if(!isHdr&&rawTxt!==''){
+     styles.push('mso-number-format:"\\@"');
+    }
+    const clsAttr=cls?' class="'+cls+'"':'';
+    const styAttr=styles.length?' style="'+styles.join(';')+'"':'';
+    parts.push('<td'+clsAttr+styAttr+sp+numAttr+'>'+escHtml(rawTxt)+'</td>');
+   }
+   parts.push('</tr>');
+  }
+  parts.push('</table>');
+ });
+ parts.push('</body></html>');
+ triggerDownload(new Blob(['\uFEFF'+parts.join('')],{type:'application/vnd.ms-excel;charset=utf-8;'}),expFilename());
+}
+const expBtn=$('expBtn');
+if(expBtn)expBtn.onclick=exportCurrentTab;
+window.addEventListener('resize',layoutTables);
 open(cur);
 </script>
 </body>

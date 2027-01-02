@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown, KeyRound, Check } from "lucide-react";
+import { loadUsers, roleNameToEmail, DEFAULT_USER_PASSWORD } from "@/lib/access-control";
 
 // ===== Demo Roles =====
 export const DEMO_ROLES = [
@@ -14,19 +15,25 @@ export const DEMO_ROLES = [
   "Admin",
 ];
 
-export const DEFAULT_PASSWORD = "Admin@2026";
+export const DEFAULT_PASSWORD = DEFAULT_USER_PASSWORD;
 
 // Convert a role to email: "Project Manager" -> "projectmanager@aiccc.live"
 export function nameToEmail(name: string): string {
-  return name.toLowerCase().replace(/\s+/g, "") + "@aiccc.live";
+  return roleNameToEmail(name);
 }
 
-// Validate login credentials
+// Validate login credentials against managed users store
 export function validateLogin(email: string, password: string): string | null {
   const normalizedEmail = email.trim().toLowerCase();
-  for (const role of DEMO_ROLES) {
-    if (nameToEmail(role) === normalizedEmail && password === DEFAULT_PASSWORD) {
-      return role; // return role display name on success
+  const users = loadUsers();
+  for (const u of users) {
+    if (!u.active) continue;
+    if (
+      (u.email.trim().toLowerCase() === normalizedEmail ||
+        roleNameToEmail(u.name) === normalizedEmail) &&
+      u.password === password
+    ) {
+      return u.name;
     }
   }
   return null; // invalid

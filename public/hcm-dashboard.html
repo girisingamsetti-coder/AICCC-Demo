@@ -361,7 +361,7 @@ table.t.proj-t{width:100%;border-collapse:collapse;font-size:12px}
           </div>
         </div>
       </div>
-      <button type="button" id="btn-export-pdf" class="exp-btn" title="Export full presentation report as PDF">Export PDF</button>
+      <button type="button" id="btn-export-pdf" class="exp-btn" title="Export full presentation report">Export</button>
     </div>
   </div>
 </header>
@@ -3035,7 +3035,7 @@ master() {
     project: 'One block per work: agreement value, pending value, review-month target and done, work front, end date', division: 'Per contractor and division: resources now, monthly actual progress, monthly commitment and requirement',
     issue: 'Issues raised by contractors (text and tag)', issue_table: 'Small tables shown with the issues', bills: 'Bills paid by funding agency and by month' };
   return `<section class="panel"><h2 class="h">Master table <span class="sub">one row per value · every card and chart is calculated from these rows</span>
-      <span class="right"><button class="btn solid" data-act="export">Export CSV</button><button class="btn" data-act="import">Import CSV</button><button class="btn" data-act="reset">Reset</button><input type="file" id="mfile" accept=".csv,text/csv" hidden></span></h2>
+      <span class="right"><button class="btn solid" data-act="export">Export</button><button class="btn" data-act="import">Import CSV</button><button class="btn" data-act="reset">Reset</button><input type="file" id="mfile" accept=".csv,text/csv" hidden></span></h2>
     <div class="checks" id="checks">${checksHTML()}</div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
       <select class="ctl" data-set="mdataset"><option value="all">All datasets</option>${sets.map(o => `<option ${state.mdataset === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>

@@ -96,48 +96,67 @@ export function SiteHeader({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-6 opacity-20 bg-[linear-gradient(180deg,transparent,rgba(139,30,63,0.15))]"
         />
 
-        <div className="relative flex h-full items-center gap-3 px-3 sm:px-4">
-          {onToggleSidebar && (
-            <button
-              type="button"
-              onClick={onToggleSidebar}
-              aria-label="Toggle navigation menu"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[#8B1E3F] transition hover:bg-[#8B1E3F]/10"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
+        <div className={`relative flex h-full items-center justify-between ${onToggleSidebar ? "pl-0 pr-3 sm:pr-4" : "px-3 sm:px-4"}`}>
+          {onToggleSidebar ? (
+            <div className="relative z-10 flex w-[62px] shrink-0 items-center justify-center">
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                aria-label="Toggle navigation menu"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#8B1E3F] transition hover:bg-[#8B1E3F]/10"
+              >
+                <Menu strokeWidth={2.75} className="h-5 w-5" />
+              </button>
+            </div>
+          ) : (
+            <div />
           )}
 
-          {/* Emblem */}
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_30%_30%,#E8C76A,#B8860B_70%,#8B6914)] shadow ring-2 ring-[#8B1E3F]/15">
-            <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#3B5323]" fill="currentColor" aria-hidden>
-              <path d="M12 2l2.4 4.8 5.3.8-3.85 3.75.9 5.3L12 19.2 7.25 16.7l.9-5.3L4.3 7.6l5.3-.8z" />
-            </svg>
-          </div>
-
-          {/* Title */}
-          <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[15px] font-bold tracking-tight text-[#8B1E3F] sm:text-[18px] lg:text-[20px]">
-              Andhra Pradesh Capital Region Development Authority - AICCC
-            </h1>
-            <p className="hidden text-[10px] font-medium tracking-wide text-[#A0522D] sm:block">
-              Amaravati Integrated Command &amp; Control Center
-            </p>
+          {/* True Viewport-Centered Brand: Left Logo + Application Name + Right Logo */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-[72px] sm:px-[180px]">
+            <div className="flex max-w-full items-center justify-center gap-2.5 sm:gap-4">
+              <img
+                src="/header-ap-emblem.png"
+                alt="Government of Andhra Pradesh"
+                className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12"
+              />
+              <div className="min-w-0 text-center leading-tight">
+                <h1 className="truncate text-[15px] font-bold tracking-tight text-[#8B1E3F] sm:text-[19px] lg:text-[22px]">
+                  Andhra Pradesh Capital Region Development Authority - AICCC
+                </h1>
+                <p className="hidden text-[10px] font-medium tracking-wide text-[#A0522D] sm:block">
+                  Amaravati Integrated Command &amp; Control Center
+                </p>
+              </div>
+              <img
+                src="/header-amaravati.png"
+                alt="Amaravati"
+                className="h-7 w-auto shrink-0 object-contain sm:h-9"
+              />
+            </div>
           </div>
 
           {/* User area */}
-          <div className="relative shrink-0">
+          <div className="relative z-10 shrink-0">
             {loggedInUser ? (
               <button
                 ref={btnRef}
                 onClick={() => setDropdownOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-full border border-[#8B1E3F]/20 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#8B1E3F] shadow-sm transition hover:bg-white"
+                className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-bold text-[#8B1E3F] shadow-sm transition hover:bg-[#FFF9F6]"
               >
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-[#8B1E3F] text-white">
-                  {displayName.charAt(0).toUpperCase()}
-                </span>
-                <span className="hidden sm:inline">{displayName}</span>
-                <ChevronDown className="h-3.5 w-3.5" />
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-6 w-6 shrink-0"
+                  aria-hidden
+                >
+                  <circle cx="12" cy="12" r="12" fill="#8B1E3F" />
+                  <circle cx="12" cy="9" r="3.6" fill="#FFFFFF" />
+                  <path
+                    d="M5.6 19.2c1.2-3.1 3.7-4.8 6.4-4.8s5.2 1.7 6.4 4.8A10 10 0 0 1 12 21.5a10 10 0 0 1-6.4-2.3Z"
+                    fill="#FFFFFF"
+                  />
+                </svg>
+                <span className="hidden font-bold sm:inline">{displayName}</span>
               </button>
             ) : (
               <button
