@@ -9,7 +9,7 @@ const interSans = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "APCRDA - AICCC | E&S Forms Project Tracker",
+  title: "Amaravati Integrated Command & Control Centre",
   description:
     "Andhra Pradesh Capital Region Development Authority - AICCC Dashboard for E&S Forms Daily & Cumulative Level-Wise Project Tracking.",
   keywords: [

@@ -90,7 +90,7 @@ export function SiteHeader({
 
   return (
     <>
-      <header className="relative z-30 h-[64px] w-full border-b border-amber-100/60 bg-[linear-gradient(180deg,#FDF6EE_0%,#FBF0E2_100%)] shadow-sm">
+      <header className="relative z-30 h-[64px] w-full border-b-2 border-[#8B1E3F] bg-[linear-gradient(180deg,#FDF6EE_0%,#FBF0E2_100%)] shadow-sm">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-6 opacity-20 bg-[linear-gradient(180deg,transparent,rgba(139,30,63,0.15))]"
@@ -112,26 +112,26 @@ export function SiteHeader({
             <div />
           )}
 
-          {/* True Viewport-Centered Brand: Left Logo + Application Name + Right Logo */}
+          {/* True Viewport-Centered Brand: Left Logo | Exact Center Title | Right Logo */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-[72px] sm:px-[180px]">
-            <div className="flex max-w-full items-center justify-center gap-2.5 sm:gap-4">
+            <div className="grid w-full max-w-full grid-cols-[1fr_auto_1fr] items-center gap-2.5 sm:gap-4">
               <img
                 src="/header-ap-emblem.png"
                 alt="Government of Andhra Pradesh"
-                className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12"
+                className="h-10 w-10 shrink-0 justify-self-end object-contain sm:h-12 sm:w-12"
               />
               <div className="min-w-0 text-center leading-tight">
                 <h1 className="truncate text-[15px] font-bold tracking-tight text-[#8B1E3F] sm:text-[19px] lg:text-[22px]">
-                  Andhra Pradesh Capital Region Development Authority - AICCC
+                  Amaravati Integrated Command &amp; Control Centre
                 </h1>
                 <p className="hidden text-[10px] font-medium tracking-wide text-[#A0522D] sm:block">
-                  Amaravati Integrated Command &amp; Control Center
+                  Andhra Pradesh Capital Region Development Authority
                 </p>
               </div>
               <img
                 src="/header-amaravati.png"
                 alt="Amaravati"
-                className="h-7 w-auto shrink-0 object-contain sm:h-9"
+                className="h-7 w-auto shrink-0 justify-self-start object-contain sm:h-9"
               />
             </div>
           </div>

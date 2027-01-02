@@ -290,7 +290,8 @@ export function CctvObservationsView() {
                   src={cam.imageUrl}
                   alt={`${cam.project} - ${cam.name}`}
                   loading="lazy"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                  style={cam.viewStyle}
+                  className="h-full w-full object-cover transition duration-300 group-hover:brightness-105"
                 />
                 {filterMode === "inactive" && (
                   <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-red-600/90 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
@@ -344,10 +345,11 @@ export function CctvObservationsView() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="relative bg-slate-950">
+              <div className="relative overflow-hidden bg-slate-950">
                 <img
                   src={selectedCamera.imageUrl}
                   alt={selectedCamera.project}
+                  style={selectedCamera.viewStyle}
                   className="max-h-[65vh] w-full object-contain"
                 />
                 <div className="absolute left-3 top-3 flex items-center gap-2">

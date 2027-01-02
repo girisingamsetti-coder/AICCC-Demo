@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 export interface CctvProject {
   sno: number;
   project: string;
@@ -14,6 +16,7 @@ export interface CctvCamera {
   type: "Bullet" | "PTZ";
   status: "Active" | "Inactive";
   imageUrl: string;
+  viewStyle?: CSSProperties;
   department: "ADCL" | "AGICL";
   fundSource: "World Bank" | "ADB" | "HUDCO" | "State Budget";
   lastUpdated: string;
@@ -479,28 +482,76 @@ export const CCTV_PROJECTS: CctvProject[] = RAW_CCTV_PROJECTS.map(
   })
 );
 
-// Assign distinct site photos across cameras in the first rows to match multi-angle views
-const MULTI_ANGLE_IMAGES: Record<string, string[]> = {
-  "1": ["/cctv/housing-towers.jpg", "/cctv/housing-towers.jpg"],
-  "2": [
-    "/cctv/bungalows-row.jpg",
-    "/cctv/bungalows-compound.jpg",
-    "/cctv/bungalows-row.jpg",
-    "/cctv/bungalows-compound.jpg",
-  ],
-  "3": ["/cctv/road-zone.jpg", "/cctv/road-zone.jpg"],
-  "4": [
-    "/cctv/rcc-tower.jpg",
-    "/cctv/rcc-tower.jpg",
-    "/cctv/civic-complex.jpg",
-    "/cctv/rcc-tower.jpg",
-  ],
+// Assign each of the 31 projects its best-matching site photo across all 17 distinct CCTV scenes
+const PROJECT_IMAGE_MAP: Record<number, string> = {
+  1: "/cctv/housing-towers.jpg",      // Hon'ble MLAs and MLCs and AIS Officers - Housing
+  2: "/cctv/bungalows-row.jpg",       // Bungalows for Principal Secretaries & Secretaries
+  3: "/cctv/lps-roundabout.jpg",      // Zone - 7
+  4: "/cctv/rcc-tower.jpg",           // Tower 3 and 4 - Structure
+  5: "/cctv/civic-complex.jpg",       // Tower 1 and 2 - Structure
+  6: "/cctv/gad-tower.jpg",           // GAD Tower - Structure
+  7: "/cctv/go-ext-infra.jpg",        // GOs and Group D employees - Housing
+  8: "/cctv/lps-pipeline.jpg",        // GOs and Group D employees - External Infra
+  9: "/cctv/happy-nest.jpg",          // NGO (Housing+Ext. Infra) - 9 Towers
+  10: "/cctv/housing-towers.jpg",     // NGO (Housing+Ext. Infra) - 12 Towers (distinct angle below)
+  11: "/cctv/lps-earthwork.jpg",      // Zone - 12A
+  12: "/cctv/lps-canal-bridge.jpg",   // Zone - 5D
+  13: "/cctv/lps-junction.jpg",       // Zone - 5C
+  14: "/cctv/lps-embankment.jpg",     // Zone - 5A
+  15: "/cctv/road-zone.jpg",          // Zone - 5B
+  16: "/cctv/lps-pipeline.jpg",       // Zone - 3B (distinct angle below)
+  17: "/cctv/lps-roundabout.jpg",     // Zone - 2A (distinct angle below)
+  18: "/cctv/lps-earthwork.jpg",      // Zone - 1A (distinct angle below)
+  19: "/cctv/assembly-site.jpg",      // Assembly - Structure
+  20: "/cctv/highcourt-site.jpg",     // High Court
+  21: "/cctv/bungalows-compound.jpg", // Bungalows for Hon'ble Ministers & Hon'ble Judges
+  22: "/cctv/lps-canal-bridge.jpg",   // Zone - 4 (distinct angle below)
+  23: "/cctv/lps-junction.jpg",       // Zone - 6 (distinct angle below)
+  24: "/cctv/lps-embankment.jpg",     // Zone - 10 (distinct angle below)
+  25: "/cctv/lps-batching-yard.jpg", // Zone - 9
+  26: "/cctv/lps-roundabout.jpg",     // Zone - 9A (distinct angle below)
+  27: "/cctv/lps-earthwork.jpg",      // Zone - 1B (distinct angle below)
+  28: "/cctv/lps-pipeline.jpg",       // Zone - 2B (distinct angle below)
+  29: "/cctv/lps-junction.jpg",       // Zone - 3A (distinct angle below)
+  30: "/cctv/lps-canal-bridge.jpg",   // Zone - 12 (distinct angle below)
+  31: "/cctv/happy-nest-6towers.jpg", // Happy Nest
 };
+
+// Projects whose source photo is shared with an earlier project receive a distinct site-sector framing
+const REUSED_PHOTO_BASE_STYLE = new Set<number>([10, 16, 17, 18, 22, 23, 24, 26, 27, 28, 29, 30]);
+
+// Distinct camera angle / zoom / pan / exposure presets so every camera in a project looks unique.
+// Always uses center transformOrigin with clamped translates so no edge can ever reveal a black gap.
+const CAMERA_VIEW_PRESETS: CSSProperties[] = [
+  // Cam 1 (Bullet): Wide establishing angle
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scale(1.0)", filter: "contrast(1.02) saturate(1.0)" },
+  // Cam 2 (PTZ): Zoomed upper-right sector view
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scale(1.34) translate(-9%, 6%)", filter: "brightness(1.04) contrast(1.06)" },
+  // Cam 3 (Bullet_2): Rear-pole mirrored left-sector view
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scaleX(-1) scale(1.26) translate(7%, -5%)", filter: "brightness(0.97) saturate(0.92)" },
+  // Cam 4 (PTZ_2): Tight close-up upper-left angle
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scale(1.4) translate(10%, 7%)", filter: "brightness(1.02) contrast(1.08) hue-rotate(-3deg)" },
+  // Cam 5: Low right-pan mirrored view
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scaleX(-1) scale(1.3) translate(-7%, -6%)", filter: "contrast(1.04) saturate(1.06)" },
+  // Cam 6: Elevated center-left zoomed view
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scale(1.36) translate(8%, 4%)", filter: "brightness(0.98) contrast(1.05) hue-rotate(3deg)" },
+];
+
+// Secondary angles for projects sharing a base image so no two projects appear identical
+const SECONDARY_PROJECT_PRESETS: CSSProperties[] = [
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scaleX(-1) scale(1.28) translate(-7%, 3%)", filter: "brightness(1.02) contrast(1.05) hue-rotate(-4deg)" },
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scale(1.32) translate(8%, 5%)", filter: "brightness(0.97) contrast(1.06) saturate(0.9)" },
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scale(1.35) translate(-8%, -6%)", filter: "brightness(1.03) saturate(1.08)" },
+  { objectPosition: "50% 50%", transformOrigin: "50% 50%", transform: "scaleX(-1) scale(1.28) translate(6%, -5%)", filter: "contrast(1.07) hue-rotate(4deg)" },
+];
 
 export const CCTV_CAMERAS: CctvCamera[] = RAW_CCTV_PROJECTS.flatMap((proj) =>
   (proj.cameras ?? []).map((cam, idx) => {
-    const angleImgs = MULTI_ANGLE_IMAGES[String(proj.sno)];
-    const imageUrl = angleImgs?.[idx] ?? proj.imageUrl;
+    const imageUrl = PROJECT_IMAGE_MAP[proj.sno] ?? proj.imageUrl;
+    const isReused = REUSED_PHOTO_BASE_STYLE.has(proj.sno);
+    const viewStyle: CSSProperties = isReused && idx === 0
+      ? SECONDARY_PROJECT_PRESETS[proj.sno % SECONDARY_PROJECT_PRESETS.length]
+      : CAMERA_VIEW_PRESETS[(idx + (isReused ? 2 : 0)) % CAMERA_VIEW_PRESETS.length];
     return {
       id: `${proj.sno}-${idx + 1}`,
       sno: proj.sno,
@@ -509,6 +560,7 @@ export const CCTV_CAMERAS: CctvCamera[] = RAW_CCTV_PROJECTS.flatMap((proj) =>
       type: /PTZ/i.test(cam.name) ? "PTZ" : "Bullet",
       status: cam.status,
       imageUrl,
+      viewStyle,
       department: proj.department,
       fundSource: proj.fundSource,
       lastUpdated: "11 Dec 2026, 11:30 AM",
